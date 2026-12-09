@@ -237,33 +237,21 @@ class _CloudBadge extends StatelessWidget {
   }
 
   Widget _full(BuildContext context, FluentThemeData t, AppState s, Map<String, dynamic>? q, double used, double total, bool offline) {
-    return HoverButton(
-      onPressed: () => s.navigate.value = s.loggedIn ? 'cloud' : 'settings',
-      builder: (context, states) => Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: states.isHovered ? t.resources.subtleFillColorSecondary : t.resources.subtleFillColorTertiary, borderRadius: BorderRadius.circular(8)),
-        child: Row(children: [
-          Icon(s.loggedIn ? (offline ? FluentIcons.cloud_not_synced : FluentIcons.cloud) : FluentIcons.contact, size: 16, color: offline ? Colors.orange : t.accentColor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.loggedIn ? (s.user['display_name'] as String? ?? 'Cloud Drive') : 'Iniciar sesión en la nube', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-              if (s.loggedIn && q != null) ...[
-                const SizedBox(height: 3),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: SizedBox(height: 3, child: Stack(children: [
-                    Container(color: t.resources.controlStrongFillColorDisabled),
-                    FractionallySizedBox(widthFactor: (used / total).clamp(0.0, 1.0), child: Container(color: offline ? Colors.orange : t.accentColor)),
-                  ])),
-                ),
-                const SizedBox(height: 2),
-                Text('${fmtBytes(used)} de ${fmtBytes(total)}${offline ? ' · sin conexión' : ''}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: t.resources.textFillColorSecondary)),
-              ],
-            ]),
-          ),
-        ]),
+    // One line only: the pane header is ~28 px tall. Quota details live in Inicio and Configuración.
+    final label = s.loggedIn ? '${s.user['display_name'] ?? 'Cloud Drive'}${q != null ? ' · ${fmtBytes(used)} / ${fmtBytes(total)}' : ''}${offline ? ' · sin conexión' : ''}' : 'Iniciar sesión en la nube';
+    return Tooltip(
+      message: s.loggedIn ? '${s.user['email'] ?? ''}\n${s.cloudServer}' : 'FileForge Cloud',
+      child: HoverButton(
+        onPressed: () => s.navigate.value = s.loggedIn ? 'cloud' : 'settings',
+        builder: (context, states) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: states.isHovered ? t.resources.subtleFillColorSecondary : t.resources.subtleFillColorTertiary, borderRadius: BorderRadius.circular(6)),
+          child: Row(children: [
+            Icon(s.loggedIn ? (offline ? FluentIcons.cloud_not_synced : FluentIcons.cloud) : FluentIcons.contact, size: 14, color: offline ? Colors.orange : t.accentColor),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+          ]),
+        ),
       ),
     );
   }
