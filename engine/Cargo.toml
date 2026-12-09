@@ -22,7 +22,7 @@ image = "0.25.10"
 indicatif = { version = "0.18.6", optional = true }
 infer = "0.22.0"
 kamadak-exif = "0.6.2"
-liblzma = "0.4.9"
+liblzma = { version = "0.4.9", features = ["static"] }
 lopdf = "0.48.0"
 md-5 = "0.11.0"
 pulldown-cmark = "0.13.6"
