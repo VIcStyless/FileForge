@@ -4,6 +4,8 @@
 //! through the small C ABI in [`ffi`], the CLI (`fileforge-cli`) through [`jobs`].
 //! Requests and replies are JSON so the ABI stays tiny and stable.
 
+pub mod calls;
+pub mod cloud;
 pub mod config;
 pub mod ffi;
 pub mod jobs;

@@ -4,7 +4,7 @@
 //! with [`ff_free`]. No function blocks: jobs run on engine threads and the UI
 //! polls `ff_jobs`. Nothing here may panic across the boundary.
 
-use crate::{config, jobs, ops};
+use crate::{calls, config, jobs, ops};
 use std::ffi::{c_char, CStr, CString};
 
 fn out(v: serde_json::Value) -> *mut c_char {
@@ -99,4 +99,25 @@ pub extern "C" fn ff_cancel(id: u64) -> bool {
 #[unsafe(no_mangle)]
 pub extern "C" fn ff_forget(id: u64) -> bool {
     std::panic::catch_unwind(|| jobs::forget(id)).unwrap_or(false)
+}
+
+/// Synchronous call: `method` with JSON `args` → `{"ok": true, "data": …}` or
+/// `{"ok": false, "error": "…"}`. May block (network, hashing): call it from a
+/// background isolate/thread, never from the UI thread.
+///
+/// # Safety
+/// Both pointers must be null or valid NUL-terminated UTF-8 strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ff_call(method: *const c_char, args: *const c_char) -> *mut c_char {
+    guard(|| {
+        let m = match arg(method) {
+            Ok(m) => m,
+            Err(e) => return serde_json::json!({ "ok": false, "error": e }),
+        };
+        let a: serde_json::Value = arg(args).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(serde_json::Value::Null);
+        match calls::call(&m, &a) {
+            Ok(v) => serde_json::json!({ "ok": true, "data": v }),
+            Err(e) => serde_json::json!({ "ok": false, "error": e }),
+        }
+    })
 }
