@@ -1,0 +1,16 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Flutter 3.47+ deprecates package:flutter/material.dart and cupertino.dart
+    # in favour of the material_ui / cupertino_ui packages, and window_manager /
+    # tray_manager 0.7/0.9 deprecate their 0.5-compatible API. Both still work;
+    # the migration is tracked in docs/ROADMAP.md.
+    deprecated_member_use: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**

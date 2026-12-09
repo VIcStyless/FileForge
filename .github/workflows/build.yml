@@ -1,0 +1,197 @@
+name: Build
+
+# Builds and tests every platform that GitHub-hosted runners can build.
+# Artifacts are attached to each run; pushing a tag v* also creates a GitHub
+# Release with the installers.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  engine:
+    name: Engine (Rust) tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: cargo test (incl. real FFmpeg conversions and cancellation)
+        working-directory: engine
+        run: cargo test --release -- --test-threads=1
+      - name: clippy
+        working-directory: engine
+        run: cargo clippy --release -- -D warnings
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, cache-directories: engine/target/flutter-Linux }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev libayatana-appindicator3-dev xvfb ffmpeg libfuse2 desktop-file-utils
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build
+        working-directory: app
+        run: flutter build linux --release
+      - name: Integration test (real app + engine, under Xvfb)
+        working-directory: app
+        run: xvfb-run -a flutter test integration_test -d linux
+      - run: desktop-file-validate packaging/linux/dev.fileforge.fileforge.desktop
+      - name: Package AppImage + tar.gz
+        run: packaging/linux/build-appimage.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v4
+        with: { name: fileforge-linux, path: dist/* }
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, cache-directories: engine/target/flutter-Windows }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter build windows --release
+      - name: Integration test (real app + engine)
+        working-directory: app
+        run: flutter test integration_test -d windows
+      - name: Bundle FFmpeg (BtbN GPL build, see THIRD_PARTY.md)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dl
+          $bin = Get-ChildItem ffmpeg-dl -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          $dest = "app/build/windows/x64/runner/Release/ffmpeg"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item $bin.FullName, (Join-Path $bin.DirectoryName "ffprobe.exe") $dest
+          Copy-Item (Join-Path $bin.Directory.Parent.FullName "LICENSE.txt") "$dest/LICENSE-FFmpeg.txt" -ErrorAction SilentlyContinue
+      - name: Installer (Inno Setup) + portable zip
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}" -replace '^v',''
+          if ($v -notmatch '^\d') { $v = "0.1.0" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v "/DSourceDir=$PWD\app\build\windows\x64\runner\Release" packaging\windows\fileforge.iss
+          Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath "dist/FileForge-$v-windows-x64-portable.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: fileforge-windows, path: dist/* }
+
+  macos:
+    name: macOS (universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter build macos --release
+      - name: Integration test (real app + engine)
+        working-directory: app
+        run: flutter test integration_test -d macos
+      - name: DMG
+        run: packaging/macos/build-dmg.sh "$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.1.0/')"
+      - uses: actions/upload-artifact@v4
+        with: { name: fileforge-macos, path: dist/* }
+
+  ios:
+    name: iOS (unsigned build)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-ios,aarch64-apple-ios-sim' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Build (no code signing — distribution needs an Apple Developer account)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+          cd build/ios/iphoneos && zip -qr ../../../../FileForge-ios-unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with: { name: fileforge-ios-unsigned, path: FileForge-ios-unsigned.zip }
+
+  android:
+    name: Android (APK + AAB)
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - run: cargo install cargo-ndk --locked
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Signing key (optional secret)
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/android/release.jks
+          cat > app/android/key.properties <<PROPS
+          storeFile=../release.jks
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          PROPS
+      - working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --release --split-per-abi
+          flutter build appbundle --release
+      - run: |
+          mkdir -p dist
+          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.1.0/')"
+          for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
+            abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/'); cp "$f" "dist/FileForge-$v-android-$abi.apk"
+          done
+          cp app/build/app/outputs/bundle/release/app-release.aab "dist/FileForge-$v-android.aab"
+      - uses: actions/upload-artifact@v4
+        with: { name: fileforge-android, path: dist/* }
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [engine, linux, windows, macos, ios, android]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          ls -la artifacts
+          gh release create "$GITHUB_REF_NAME" artifacts/* --title "FileForge $GITHUB_REF_NAME" --notes-file CHANGELOG.md --verify-tag

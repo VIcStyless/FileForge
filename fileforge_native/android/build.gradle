@@ -1,0 +1,67 @@
+// Packs the Rust engine (built with cargo-ndk) as JNI libraries.
+group = "dev.fileforge.fileforge_native"
+version = "1.0"
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:9.3.1")
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: "com.android.library"
+
+def engineDir = new File(projectDir.canonicalFile, "../../engine").canonicalFile
+def jniOut = file("${rootProject.layout.buildDirectory.get().asFile}/fileforge-engine-jni")
+
+android {
+    namespace = "dev.fileforge.fileforge_native"
+    compileSdk = 36
+    ndkVersion = android.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        minSdk = 24
+    }
+    sourceSets {
+        main.jniLibs.srcDirs += [jniOut]
+    }
+}
+
+def cargoBin = { String name ->
+    def home = System.getProperty("user.home")
+    def f = new File("${home}/.cargo/bin/${name}")
+    return f.exists() ? f.absolutePath : name
+}
+
+tasks.register("buildRustEngine", Exec) {
+    description = "cargo ndk build of the FileForge engine"
+    inputs.dir(new File(engineDir, "src"))
+    inputs.file(new File(engineDir, "Cargo.toml"))
+    outputs.dir(jniOut)
+    def ndkDir = android.ndkDirectory
+    environment("ANDROID_NDK_HOME", ndkDir.absolutePath)
+    environment("PATH", "${new File(cargoBin('cargo')).parent}${File.pathSeparator}${System.getenv('PATH')}")
+    commandLine cargoBin("cargo"), "ndk",
+            "-t", "arm64-v8a", "-t", "armeabi-v7a", "-t", "x86_64",
+            "--platform", "24",
+            "-o", jniOut.absolutePath,
+            "build", "--release", "--lib",
+            "--manifest-path", new File(engineDir, "Cargo.toml").absolutePath,
+            "--target-dir", "${rootProject.layout.buildDirectory.get().asFile}/fileforge-engine-cargo"
+}
+
+tasks.named("preBuild") { dependsOn("buildRustEngine") }

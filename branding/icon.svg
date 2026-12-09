@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B5CF6"/>
+      <stop offset="0.55" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#C026D3"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#FF7A1A"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9E5FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
+  <!-- document -->
+  <path d="M330 230h250l134 134v380a50 50 0 0 1-50 50H330a50 50 0 0 1-50-50V280a50 50 0 0 1 50-50z" fill="url(#page)"/>
+  <path d="M580 230v94a40 40 0 0 0 40 40h94z" fill="#C4B5FD"/>
+  <!-- forge spark / bolt -->
+  <path d="M538 420 L420 600 h86 l-34 150 L604 556 h-90 z" fill="url(#spark)" stroke="#7C2D12" stroke-opacity="0.15" stroke-width="6" stroke-linejoin="round"/>
+</svg>

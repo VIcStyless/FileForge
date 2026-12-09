@@ -1,0 +1,82 @@
+// End-to-end on a real device/desktop: real native engine (Rust via FFI),
+// real files, driven through the UI.
+//   flutter test integration_test -d linux   (or -d windows / -d macos / an Android device)
+import 'dart:io';
+
+import 'package:fileforge/src/app.dart';
+import 'package:fileforge/src/app_state.dart';
+import 'package:fileforge_native/fileforge_native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+Future<void> waitFor(WidgetTester t, bool Function() cond, {int seconds = 60}) async {
+  final end = DateTime.now().add(Duration(seconds: seconds));
+  while (!cond()) {
+    if (DateTime.now().isAfter(end)) fail('timeout');
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Minimal valid 2x2 24-bit BMP, written by hand so the test needs no fixtures.
+List<int> tinyBmp() => [
+      0x42, 0x4D, 70, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, // file header
+      40, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 24, 0, 0, 0, 0, 0, 16, 0, 0, 0,
+      0x13, 0x0B, 0, 0, 0x13, 0x0B, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, // info header
+      0, 0, 255, 0, 255, 0, 0, 0, // row 1 (2 px + padding)
+      255, 0, 0, 255, 255, 255, 0, 0, // row 2
+    ];
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('native engine loads and reports its capabilities', (t) async {
+    final e = FileForgeNative.load();
+    final info = e.info();
+    expect(info['version'], isNotEmpty);
+    expect((info['ops'] as List).length, greaterThanOrEqualTo(9));
+  });
+
+  testWidgets('convert an image through the UI', (t) async {
+    final dir = Directory(p.join((await getTemporaryDirectory()).path, 'ff-it-${DateTime.now().millisecondsSinceEpoch}'));
+    await dir.create(recursive: true);
+    final src = File(p.join(dir.path, 'pixel.bmp'))..writeAsBytesSync(tinyBmp());
+
+    final state = AppState();
+    await state.init();
+    expect(state.engine, isNotNull, reason: state.engineError);
+    state.settings.notifications = false;
+    state.settings.outputDir = dir.path;
+
+    await t.pumpWidget(FileForgeApp(state: state));
+    await t.pumpAndSettle();
+    state.addFiles([src.path]); // same entry point as drag & drop / "Open with"
+    await t.pumpAndSettle();
+
+    // Pick the image tool and PNG output, then start from the button.
+    await t.tap(find.text('Imágenes').first);
+    await t.pumpAndSettle();
+    await t.tap(find.byType(DropdownButtonFormField<String>).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('PNG').last);
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Convertir 1 archivo'));
+    await t.pump();
+
+    await waitFor(t, () => state.history.isNotEmpty);
+    final job = state.history.first.job;
+    expect(job.state, 'done', reason: job.message);
+    final out = File(job.outputs.first['path'] as String);
+    expect(out.existsSync(), isTrue);
+    expect(out.readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
+    expect(job.outputs.first['verified'], isTrue);
+    expect(dir.listSync().where((f) => f.path.contains('fileforge-tmp')), isEmpty);
+
+    // The queue page shows the finished job.
+    await t.pumpAndSettle();
+    expect(find.text('Completado'), findsWidgets);
+    await dir.delete(recursive: true);
+  });
+}

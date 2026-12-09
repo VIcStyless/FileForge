@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FileForge
+GenericName=Conversor de archivos
+Comment=Convierte imágenes, audio, vídeo, PDF y archivos comprimidos en local
+Exec=fileforge %F
+Icon=dev.fileforge.fileforge
+Terminal=false
+Categories=Utility;AudioVideo;Graphics;Office;
+Keywords=convert;converter;pdf;image;video;audio;zip;convertir;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;image/gif;image/tiff;image/x-icon;image/x-tga;application/pdf;video/mp4;video/x-matroska;video/quicktime;video/webm;video/x-msvideo;audio/mpeg;audio/x-wav;audio/flac;audio/ogg;audio/mp4;application/zip;application/gzip;application/x-tar;application/x-compressed-tar;text/csv;application/json;text/markdown;inode/directory;
+StartupWMClass=dev.fileforge.fileforge
+SingleMainWindow=true

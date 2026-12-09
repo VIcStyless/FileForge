@@ -1,0 +1,21 @@
+# Rust
+/target/
+**/target/
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins-dependencies
+**/build/
+*.iml
+.idea/
+# Local secrets and env files — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+fly-secrets*.txt
+# OS / editors
+.DS_Store
+*.swp
+# Local runtime data
+/.local-dev/
