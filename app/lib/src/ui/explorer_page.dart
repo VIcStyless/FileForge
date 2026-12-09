@@ -863,7 +863,7 @@ class FilePaneState extends State<FilePane> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           color: st.isHovered ? t.resources.subtleFillColorSecondary : Colors.transparent,
           child: Row(mainAxisAlignment: align == TextAlign.right ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
-            Text(label, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary, fontWeight: active ? FontWeight.w600 : FontWeight.normal)),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary, fontWeight: active ? FontWeight.w600 : FontWeight.normal))),
             if (active) Icon(s.settings.sortDesc ? FluentIcons.chevron_down : FluentIcons.chevron_up, size: 8),
           ]),
         ),
@@ -932,9 +932,9 @@ class FilePaneState extends State<FilePane> {
                   SizedBox(width: 30, child: Center(child: FileIcon(e.name, dir: e.isDir, size: 18))),
                   Expanded(flex: 5, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(e.name, overflow: TextOverflow.ellipsis, style: TextStyle(color: e.hidden ? t.resources.textFillColorTertiary : null)))),
                   if (details) ...[
-                    if (showDate) SizedBox(width: 150, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(fmtDate(e.modified), style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
-                    if (showType) SizedBox(width: 110, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(e.isDir ? 'Carpeta' : (e.ext.isEmpty ? 'Archivo' : e.ext.toUpperCase()), style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
-                    SizedBox(width: 90, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(e.isDir ? '' : fmtBytes(e.size), textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
+                    if (showDate) SizedBox(width: 150, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(fmtDate(e.modified), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
+                    if (showType) SizedBox(width: 110, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(e.isDir ? 'Carpeta' : (e.ext.isEmpty ? 'Archivo' : e.ext.toUpperCase()), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
+                    SizedBox(width: 90, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(e.isDir ? '' : fmtBytes(e.size), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: t.resources.textFillColorSecondary)))),
                   ],
                 ]),
               ),
