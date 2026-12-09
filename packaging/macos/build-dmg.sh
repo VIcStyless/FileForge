@@ -4,7 +4,7 @@
 # the first time. See docs/platforms/macos.md for notarization.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 APP="$ROOT/app/build/macos/Build/Products/Release/FileForge.app"
 DIST="$ROOT/dist"
 mkdir -p "$DIST"

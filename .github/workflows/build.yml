@@ -39,7 +39,6 @@ jobs:
         include:
           - { name: linux-x64, os: ubuntu-latest, bin: fileforge }
           - { name: windows-x64, os: windows-latest, bin: fileforge.exe }
-          - { name: macos-arm64, os: macos-latest, bin: fileforge }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +65,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: fileforge-cli-${{ matrix.name }}
+          path: dist/*
+
+  cli-macos:
+    name: CLI (macos-arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, key: cli }
+      - name: Build fileforge
+        working-directory: engine
+        run: cargo build --release --features cli --bin fileforge
+      - run: engine/target/release/fileforge --version && mkdir -p dist && cp engine/target/release/fileforge dist/fileforge-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fileforge-cli-macos-arm64
           path: dist/*
 
   backend:
@@ -161,7 +177,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ github.ref_name }}" -replace '^v',''
-          if ($v -notmatch '^\d') { $v = "0.1.0" }
+          if ($v -notmatch '^\d') { $v = "0.2.0-dev" }
           New-Item -ItemType Directory -Force dist | Out-Null
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v "/DSourceDir=$PWD\app\build\windows\x64\runner\Release" packaging\windows\fileforge.iss
@@ -186,7 +202,7 @@ jobs:
         working-directory: app
         run: flutter test integration_test -d macos
       - name: DMG
-        run: packaging/macos/build-dmg.sh "$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.1.0/')"
+        run: packaging/macos/build-dmg.sh "$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
       - uses: actions/upload-artifact@v4
         with: { name: fileforge-macos, path: dist/* }
 
@@ -241,7 +257,7 @@ jobs:
           flutter build appbundle --release
       - run: |
           mkdir -p dist
-          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.1.0/')"
+          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
           for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
             abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/'); cp "$f" "dist/FileForge-$v-android-$abi.apk"
           done
@@ -252,14 +268,19 @@ jobs:
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine, cli, backend, linux, windows, macos, ios, android]
+    # macOS/iOS are attached later only if their runners produce artifacts.
+    needs: [engine, cli, backend, linux, windows, android]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: artifacts, merge-multiple: true }
+      - name: Checksums
+        run: cd artifacts && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           ls -la artifacts
-          gh release create "$GITHUB_REF_NAME" artifacts/* --title "FileForge $GITHUB_REF_NAME" --notes-file CHANGELOG.md --verify-tag
+          notes="docs/release-notes/$GITHUB_REF_NAME.md"
+          [ -f "$notes" ] || notes=CHANGELOG.md
+          gh release create "$GITHUB_REF_NAME" artifacts/* --title "FileForge ${GITHUB_REF_NAME#v}" --notes-file "$notes" --verify-tag

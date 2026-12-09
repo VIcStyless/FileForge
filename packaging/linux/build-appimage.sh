@@ -3,7 +3,7 @@
 # Usage: packaging/linux/build-appimage.sh [version]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 BUNDLE="$ROOT/app/build/linux/x64/release/bundle"
 DIST="$ROOT/dist"
 WORK="$(mktemp -d)"
