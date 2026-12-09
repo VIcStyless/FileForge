@@ -48,6 +48,14 @@ DATABASE_URL=postgres://user@localhost/fileforge STORAGE=local STORAGE_DIR=./dat
 Linux, instalación local del paquete: `packaging/linux/install-local.sh`
 (crea la entrada de menú y la asociación de tipos de archivo).
 
+## Nube local para desarrollo
+
+```bash
+scripts/dev-cloud.sh start     # PostgreSQL + API en http://127.0.0.1:8787 (almacenamiento local)
+FILEFORGE_SERVER=http://127.0.0.1:8787 FF=engine/target/debug/fileforge scripts/e2e-cloud.sh
+scripts/dev-cloud.sh stop
+```
+
 ## Servidor propio de FileForge Cloud
 
 Ver [docs/CLOUD.md](docs/CLOUD.md). En la app: Cloud Drive → Servidor; en la
