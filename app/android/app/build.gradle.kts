@@ -8,7 +8,8 @@ plugins {
 
 android {
     namespace = "dev.fileforge.fileforge"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications and androidx.core 1.19 need API 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

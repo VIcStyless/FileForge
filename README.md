@@ -53,9 +53,10 @@ código escrito, pendiente de compilar en su plataforma · **PENDIENTE** = no he
 | CLI `fileforge` (Linux) | **PROBADO** |
 | Backend FileForge Cloud en Fly.io (Postgres + Tigris) | **PROBADO** en producción: https://fileforge-cloud.fly.dev |
 | Sincronización y conflictos entre dos dispositivos | **PROBADO** (`scripts/e2e-cloud.sh`, 23 comprobaciones) |
-| App de escritorio Linux | ver «Plataformas» |
-| Windows, macOS, iOS | **IMPLEMENTADO**: se compilan en GitHub Actions |
-| Android | ver «Plataformas» |
+| App de escritorio Linux | **COMPILADO y PROBADO** (pruebas de integración 3/3) |
+| Windows | **COMPILADO** en CI (app y CLI) |
+| macOS, iOS | **IMPLEMENTADO**: pendientes de un run de CI con *runner* de macOS |
+| Android | **COMPILADO** (APKs locales, sin probar en dispositivo) |
 
 Detalle de formatos y qué se probó: [docs/FORMATS.md](docs/FORMATS.md) ·
 Pendiente: [docs/ROADMAP.md](docs/ROADMAP.md)
@@ -64,11 +65,11 @@ Pendiente: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 | Plataforma | Estado | Cómo se compila |
 |---|---|---|
-| Linux x64 | (se actualiza al final de la sesión) | local + CI |
-| Windows 10/11 | IMPLEMENTADO — compila en CI (instalador Inno Setup + ZIP portable con FFmpeg) | CI |
-| macOS | IMPLEMENTADO — compila en CI (DMG, firma ad-hoc) | CI |
-| Android | (se actualiza al final de la sesión) | local + CI |
-| iOS | IMPLEMENTADO — build sin firmar en CI | CI |
+| Linux x64 | **COMPILADO y PROBADO**: build release local, app ejecutada y revisada pantalla a pantalla, pruebas de integración 3/3 (motor real por FFI, conversión desde la UI, explorador) | local + CI |
+| Windows 10/11 | **COMPILADO en CI** (app Flutter + motor Rust y CLI `fileforge.exe`); la primera prueba de integración en CI falló por una ventana pequeña (corregido) | CI (`windows-latest`) |
+| Android | **COMPILADO** en local: APK arm64-v8a, armeabi-v7a y x86_64 con el motor Rust compilado con cargo-ndk (sin probar en dispositivo) | local + CI |
+| macOS | **IMPLEMENTADO**: los trabajos de macOS no recibieron *runner* en los primeros runs de CI; sin verificar | CI (`macos-latest`) |
+| iOS | **IMPLEMENTADO**: build sin firmar en CI, sin verificar (mismo motivo) | CI (`macos-latest`) |
 
 ## Empezar
 
