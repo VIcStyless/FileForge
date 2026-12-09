@@ -227,6 +227,16 @@ class _CloudBadge extends StatelessWidget {
     final used = (q?['used_bytes'] as num?)?.toDouble() ?? 0;
     final total = (q?['quota_bytes'] as num?)?.toDouble() ?? 1;
     final offline = s.cloudError != null;
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth < 140) {
+        // Compact pane: just the icon.
+        return IconButton(icon: Icon(s.loggedIn ? FluentIcons.cloud : FluentIcons.contact, size: 16, color: t.accentColor), onPressed: () => s.navigate.value = s.loggedIn ? 'cloud' : 'settings');
+      }
+      return _full(context, t, s, q, used, total, offline);
+    });
+  }
+
+  Widget _full(BuildContext context, FluentThemeData t, AppState s, Map<String, dynamic>? q, double used, double total, bool offline) {
     return HoverButton(
       onPressed: () => s.navigate.value = s.loggedIn ? 'cloud' : 'settings',
       builder: (context, states) => Container(

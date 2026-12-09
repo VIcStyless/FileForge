@@ -313,8 +313,8 @@ class FilePaneState extends State<FilePane> {
   }
 
   @override
-  void didUpdateWidget(covariant FilePane old) {
-    super.didUpdateWidget(old);
+  void didUpdateWidget(covariant FilePane oldWidget) {
+    super.didUpdateWidget(oldWidget);
     if (_loaded != m.path) _load();
   }
 
@@ -1013,10 +1013,12 @@ class _PreviewPanelState extends State<PreviewPanel> {
           t = const SystemEncodingLike().decode(bytes);
         } catch (_) {}
       }
-      if (mounted && _path == path) setState(() {
-        info = i;
-        text = t;
-      });
+      if (mounted && _path == path) {
+        setState(() {
+          info = i;
+          text = t;
+        });
+      }
     } catch (e) {
       if (mounted && _path == path) setState(() => info = {'error': '$e'});
     }

@@ -9,7 +9,18 @@ Flutter compilado a código nativo · motor en Rust · FFmpeg · nube Rust + Pos
 <img src="https://img.shields.io/badge/licencia-MIT-6d3df0" alt="MIT">
 </p>
 
-![FileForge en Linux](docs/img/explorer-dark.png)
+![FileForge — explorador con miniaturas (Linux)](docs/img/explorer-dark.png)
+
+<table>
+<tr>
+<td><img src="docs/img/home.png" alt="Inicio"><br><sub>Inicio: acciones rápidas, espacio local y en la nube, sincronización</sub></td>
+<td><img src="docs/img/converter.png" alt="Conversor"><br><sub>Conversor: el motor calcula los formatos posibles para la selección</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/cloud.png" alt="Cloud Drive"><br><sub>Cloud Drive con archivos reales en Fly.io + Tigris</sub></td>
+<td><img src="docs/img/tools.png" alt="Herramientas"><br><sub>Herramientas locales (QR, hashes, renombrado, comparador…)</sub></td>
+</tr>
+</table>
 
 FileForge no es una web dentro de Electron ni un WebView: la interfaz es
 **Flutter compilado AOT** con **Fluent Design de Windows 11** (`fluent_ui`), y

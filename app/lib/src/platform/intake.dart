@@ -40,8 +40,8 @@ class Intake with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) scanIosInbox();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) scanIosInbox();
   }
 
   /// iOS puts documents opened with the app into Documents/Inbox.

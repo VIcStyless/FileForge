@@ -37,7 +37,13 @@ class TransfersPage extends StatelessWidget {
           subtitle: active.isEmpty ? 'Sin transferencias activas' : '${active.length} activa(s) · ${fmtBytes(speed)}/s',
           commands: [
             CommandBarButton(icon: const Icon(FluentIcons.sync), label: const Text('Sincronizar ahora'), onPressed: state.loggedIn && state.syncPairs.isNotEmpty ? () => state.run('cloud.sync', const [], const {}, useDefaultDir: false) : null),
-            CommandBarButton(icon: const Icon(FluentIcons.pause), label: const Text('Pausar todo'), onPressed: active.isEmpty ? null : () => active.forEach((j) => state.cancel(j.id))),
+            CommandBarButton(icon: const Icon(FluentIcons.pause), label: const Text('Pausar todo'), onPressed: active.isEmpty
+                  ? null
+                  : () {
+                      for (final j in active) {
+                        state.cancel(j.id);
+                      }
+                    }),
             CommandBarButton(icon: const Icon(FluentIcons.clear), label: const Text('Limpiar terminadas'), onPressed: state.clearFinished),
           ],
           child: ListView(children: [

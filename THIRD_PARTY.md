@@ -24,3 +24,23 @@ independiente.
 * **macOS / Linux**: se usa el FFmpeg del sistema (Homebrew, apt, pacman…) o
   la ruta indicada en Ajustes.
 * **Android / iOS**: la versión actual no incluye FFmpeg (ver ROADMAP).
+
+## Bibliotecas añadidas en 0.2.0
+
+| Componente | Uso | Licencia |
+|---|---|---|
+| fluent_ui | Interfaz Fluent Design (app) | BSD-3-Clause |
+| resvg / usvg / tiny-skia | Renderizado SVG | Apache-2.0 / MIT |
+| libwebp (crate `webp`) | WebP con pérdida | BSD-3-Clause |
+| sevenz-rust2 | 7Z | Apache-2.0 |
+| bzip2 · liblzma (xz) | TAR.BZ2 / TAR.XZ | bzip2 · 0BSD/dominio público |
+| calamine · rust_xlsxwriter | Leer/escribir hojas de cálculo | MIT · MIT/Apache-2.0 |
+| quick-xml · pulldown-cmark · lopdf | DOCX/ODT/PPTX, Markdown, PDF | MIT |
+| kamadak-exif · infer · qrcode · similar | EXIF, detección, QR, diff | BSD-2 · MIT · MIT/Apache-2.0 · Apache-2.0 |
+| blake3 · md-5 · sha1 · sha2 · crc32fast | Hashes | CC0/Apache-2.0 · MIT/Apache-2.0 |
+| trash | Papelera del sistema | MIT |
+| ureq · rustls · ring | Cliente HTTPS | MIT/Apache-2.0 · Apache-2.0/ISC/MIT · ISC-style |
+| clap · indicatif · rpassword · ctrlc | CLI | MIT/Apache-2.0 |
+| axum · tokio · sqlx · rusty-s3 · argon2 | Backend | MIT · MIT · MIT/Apache-2.0 · BSD-2 · MIT/Apache-2.0 |
+
+Servicios: Fly.io (cómputo y PostgreSQL), Tigris (almacenamiento S3) — sujetos a sus propios términos.

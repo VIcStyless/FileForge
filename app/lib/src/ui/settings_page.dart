@@ -278,10 +278,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   st.showHidden = v;
                   _save();
                 })),
-                _row('Trabajos simultáneos', 'Conversiones en paralelo', NumberBox<int>(value: st.maxConcurrency, min: 1, max: 16, mode: SpinButtonPlacementMode.inline, onChanged: (v) {
+                _row('Trabajos simultáneos', 'Conversiones en paralelo', SizedBox(width: 140, child: NumberBox<int>(value: st.maxConcurrency, min: 1, max: 16, mode: SpinButtonPlacementMode.inline, onChanged: (v) {
                   st.maxConcurrency = v ?? 2;
                   _save();
-                })),
+                }))),
                 _row('Carpeta de salida', st.outputDir ?? 'Junto a cada archivo original', Row(mainAxisSize: MainAxisSize.min, children: [
                   Button(child: const Text('Elegir…'), onPressed: () async {
                     final d = await getDirectoryPath();

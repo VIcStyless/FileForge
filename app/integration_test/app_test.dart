@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:fileforge/src/app.dart';
 import 'package:fileforge/src/app_state.dart';
 import 'package:fileforge_native/fileforge_native.dart';
-import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -54,14 +54,21 @@ void main() {
     state.settings.notifications = false;
     state.settings.outputDir = dir.path;
 
+    t.view.physicalSize = const Size(1440, 960);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
     await t.pumpWidget(FileForgeApp(state: state));
     await t.pumpAndSettle();
     state.addFiles([src.path]); // same entry point as drag & drop / "Open with"
     await waitFor(t, () => find.text('PNG').evaluate().isNotEmpty, seconds: 20);
 
+    await t.ensureVisible(find.text('PNG').first);
     await t.tap(find.text('PNG').first);
     await t.pumpAndSettle();
-    await t.tap(find.textContaining('Iniciar (1 archivo'));
+    final start = find.textContaining('Iniciar (1 archivo');
+    await t.ensureVisible(start);
+    await t.pumpAndSettle();
+    await t.tap(start);
     await t.pump();
 
     await waitFor(t, () => state.jobs.values.any((j) => j.op == 'image.convert' && j.isFinal));
@@ -82,6 +89,9 @@ void main() {
 
     final state = AppState();
     await state.init();
+    t.view.physicalSize = const Size(1440, 960);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.reset);
     await t.pumpWidget(FileForgeApp(state: state));
     await t.pumpAndSettle();
     state.navigate.value = 'explorer:${dir.path}';

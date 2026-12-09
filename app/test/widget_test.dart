@@ -1,4 +1,3 @@
-import 'package:fileforge/src/app_state.dart';
 import 'package:fileforge/src/ui/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 

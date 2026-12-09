@@ -53,6 +53,8 @@ tasks.register("buildRustEngine", Exec) {
     inputs.file(new File(engineDir, "Cargo.toml"))
     outputs.dir(jniOut)
     def ndkDir = android.ndkDirectory
+    // cargo-ndk runs `cargo metadata` in the working directory first.
+    workingDir engineDir
     environment("ANDROID_NDK_HOME", ndkDir.absolutePath)
     environment("PATH", "${new File(cargoBin('cargo')).parent}${File.pathSeparator}${System.getenv('PATH')}")
     commandLine cargoBin("cargo"), "ndk",
