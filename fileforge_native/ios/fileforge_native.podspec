@@ -10,6 +10,11 @@ Pod::Spec.new do |s|
   s.dependency 'Flutter'
   s.platform = :ios, '15.0'
 
+  # The Rust engine uses Security (secure random numbers) and CoreFoundation
+  # (time zones) from the system.
+  s.frameworks = 'Security', 'CoreFoundation'
+  s.libraries = 'c++'
+
   s.script_phase = {
     :name => 'Build FileForge Rust engine',
     :script => 'sh "$PODS_TARGET_SRCROOT/../tool/build_apple.sh"',

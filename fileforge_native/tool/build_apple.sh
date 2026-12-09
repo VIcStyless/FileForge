@@ -17,9 +17,17 @@ for ARCH in $ARCHS; do
     *) echo "Arquitectura no soportada: $PLATFORM_NAME $ARCH"; exit 1 ;;
   esac
   rustup target add "$T" >/dev/null 2>&1 || true
-  # Xcode exports SDK-specific flags that break cargo's own host builds.
-  env -u SDKROOT -u IPHONEOS_DEPLOYMENT_TARGET -u MACOSX_DEPLOYMENT_TARGET \
+  if [ "$PLATFORM_NAME" = "macosx" ]; then
+    # macOS: keep Xcode's SDKROOT and MACOSX_DEPLOYMENT_TARGET. C dependencies
+    # (libwebp, liblzma, zstd…) need the SDK headers, and host build scripts
+    # are macOS too, so the same SDK serves both.
     cargo build --release --lib --target "$T" --manifest-path "$ENGINE_DIR/Cargo.toml" --target-dir "$TARGET_DIR"
+  else
+    # iOS: Xcode's iPhoneOS SDKROOT would break cargo's host (macOS) build
+    # scripts; cc-rs finds the iOS SDK itself. Keep IPHONEOS_DEPLOYMENT_TARGET.
+    env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET \
+      cargo build --release --lib --target "$T" --manifest-path "$ENGINE_DIR/Cargo.toml" --target-dir "$TARGET_DIR"
+  fi
   LIBS="$LIBS $TARGET_DIR/$T/release/libfileforge_engine.a"
 done
 mkdir -p "$BUILT_PRODUCTS_DIR"
