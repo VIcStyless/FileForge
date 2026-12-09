@@ -1,0 +1,21 @@
+name: macOS runner probe
+
+# Which GitHub-hosted macOS images can this repository get right now?
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [macos-15-intel, macos-13, macos-14, macos-15, macos-26, macos-latest]
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 10
+    steps:
+      - run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          ls /Applications | grep -i xcode | head -5
