@@ -424,6 +424,14 @@ enum CloudCmd {
     Revoke { id: String },
     /// Actividad reciente de la cuenta
     Activity,
+    /// Elimina la cuenta y todos sus archivos (pide la contraseña)
+    DeleteAccount {
+        #[arg(long)]
+        password_stdin: bool,
+        /// No preguntar confirmación
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 struct Out {
@@ -1162,6 +1170,15 @@ fn cloud_cmd(out: &Out, cmd: CloudCmd) -> Result<(), (u8, String)> {
         CloudCmd::Revoke { id } => {
             let r = api("DELETE", &format!("/auth/sessions/{id}"), None)?;
             out.print(&r, || "✔ Sesión revocada".into());
+        }
+        CloudCmd::DeleteAccount { password_stdin, yes } => {
+            if !yes && ask("Se borrarán la cuenta y TODOS sus archivos de la nube. Escribe BORRAR para confirmar: ") != "BORRAR" {
+                return Err((2, "Cancelado".into()));
+            }
+            let pw = read_password("Contraseña: ", password_stdin)?;
+            let r = api("POST", "/me/delete", Some(json!({ "password": pw })))?;
+            let _ = call("cloud.logout", json!({}));
+            out.print(&r, || format!("✔ Cuenta eliminada ({} objetos borrados del almacenamiento)", r["blobs"]));
         }
         CloudCmd::Activity => {
             let r = api("GET", "/activity?limit=40", None)?;

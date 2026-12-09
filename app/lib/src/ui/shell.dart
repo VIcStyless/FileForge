@@ -1,28 +1,39 @@
 import 'dart:io';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:window_manager/legacy.dart';
 
-import '../app_state.dart';
-import '../platform/desktop.dart';
-import 'convert_page.dart';
-import 'history_page.dart';
-import 'queue_page.dart';
+import 'cloud_page.dart';
+import 'common.dart';
+import 'converter_page.dart';
+import 'explorer_page.dart';
+import 'home_page.dart';
+import 'lists_pages.dart';
 import 'settings_page.dart';
+import 'tools_page.dart';
+import 'transfers_page.dart';
 
 class _Dest {
-  const _Dest(this.label, this.icon, this.selectedIcon, this.cupertinoIcon);
-  final String label;
-  final IconData icon, selectedIcon, cupertinoIcon;
+  const _Dest(this.key, this.label, this.icon);
+  final String key, label;
+  final IconData icon;
 }
 
-const _dests = [
-  _Dest('Convertir', Icons.bolt_outlined, Icons.bolt_rounded, CupertinoIcons.bolt),
-  _Dest('Cola', Icons.view_list_outlined, Icons.view_list_rounded, CupertinoIcons.list_bullet),
-  _Dest('Historial', Icons.history_outlined, Icons.history_rounded, CupertinoIcons.clock),
-  _Dest('Ajustes', Icons.settings_outlined, Icons.settings_rounded, CupertinoIcons.settings),
+const _main = [
+  _Dest('home', 'Inicio', FluentIcons.home),
+  _Dest('explorer', 'Mi equipo', FluentIcons.this_p_c),
+  _Dest('cloud', 'Cloud Drive', FluentIcons.cloud),
+  _Dest('recent', 'Recientes', FluentIcons.recent),
+  _Dest('favorites', 'Favoritos', FluentIcons.favorite_star),
+  _Dest('shared', 'Compartidos', FluentIcons.share),
+  _Dest('transfers', 'Transferencias', FluentIcons.sync),
+  _Dest('trash', 'Papelera', FluentIcons.delete),
+  _Dest('converter', 'Conversor', FluentIcons.lightning_bolt),
+  _Dest('tools', 'Herramientas', FluentIcons.toolbox),
+  _Dest('history', 'Historial', FluentIcons.history),
 ];
+const _settings = _Dest('settings', 'Configuración', FluentIcons.settings);
 
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.state});
@@ -34,247 +45,235 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int index = 0;
+  bool dragging = false;
+  final _explorerKey = GlobalKey<ExplorerPageState>();
+
+  AppState get s => widget.state;
+  List<_Dest> get _all => [..._main, _settings];
 
   @override
   void initState() {
     super.initState();
-    widget.state.incoming.addListener(_toConvert);
+    s.navigate.addListener(_onNavigate);
+    // Files opened with the app ("Abrir con") may arrive before the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (s.navigate.value != null) {
+        _onNavigate();
+      } else if (s.pending.isNotEmpty) {
+        s.navigate.value = 'converter';
+      }
+    });
   }
 
   @override
   void dispose() {
-    widget.state.incoming.removeListener(_toConvert);
+    s.navigate.removeListener(_onNavigate);
     super.dispose();
   }
 
-  void _toConvert() => setState(() => index = 0);
+  void _onNavigate() {
+    final k = s.navigate.value;
+    if (k == null) return;
+    final parts = k.split(':');
+    final i = _all.indexWhere((d) => d.key == parts.first);
+    if (i >= 0) setState(() => index = i);
+    if (parts.first == 'explorer' && parts.length > 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _explorerKey.currentState?.openPath(k.substring('explorer:'.length)));
+    }
+    s.navigate.value = null;
+  }
 
-  Widget _page() => switch (index) {
-        0 => ConvertPage(state: widget.state, onSubmitted: () => setState(() => index = 1)),
-        1 => QueuePage(state: widget.state),
-        2 => HistoryPage(state: widget.state),
-        _ => SettingsPage(state: widget.state),
+  Widget _page(String key) => switch (key) {
+        'home' => HomePage(state: s),
+        'explorer' => ExplorerPage(key: _explorerKey, state: s),
+        'cloud' => CloudPage(state: s),
+        'recent' => RecentPage(state: s),
+        'favorites' => FavoritesPage(state: s),
+        'shared' => SharedPage(state: s),
+        'transfers' => TransfersPage(state: s),
+        'trash' => TrashPage(state: s),
+        'converter' => ConverterPage(state: s),
+        'tools' => ToolsPage(state: s),
+        'history' => HistoryPage(state: s),
+        _ => SettingsPage(state: s),
       };
+
+  PaneItem _item(_Dest d) {
+    Widget icon = Icon(d.icon);
+    return PaneItem(
+      key: ValueKey(d.key),
+      icon: ListenableBuilder(
+        listenable: s,
+        builder: (_, _) {
+          final n = d.key == 'transfers' ? s.activeTransfers : (d.key == 'converter' ? s.jobs.values.where((j) => !j.isFinal && !j.isTransfer && !j.op.startsWith('fs.')).length : 0);
+          return n > 0 ? Stack(clipBehavior: Clip.none, children: [icon, Positioned(right: -6, top: -6, child: InfoBadge(source: Text('$n')))]) : icon;
+        },
+      ),
+      title: Text(d.label),
+      body: _Body(child: _page(d.key)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final body = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      transitionBuilder: (child, a) => FadeTransition(
-        opacity: a,
-        child: SlideTransition(position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(a), child: child),
-      ),
-      child: KeyedSubtree(key: ValueKey(index), child: _page()),
-    );
-    final wide = MediaQuery.sizeOf(context).width >= 760;
-    if (isDesktop || (wide && !Platform.isIOS)) return _desktop(context, body, compact: !isDesktop);
-    return _mobile(context, body);
-  }
-
-  // ---- desktop: Fluent-style sidebar + content layer -------------------------
-
-  Widget _desktop(BuildContext context, Widget body, {bool compact = false}) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final translucent = DesktopShell.materialEnabled;
-    final topInset = Platform.isMacOS ? 28.0 : (Platform.isWindows ? 0.0 : 0.0);
-    final sidebar = SizedBox(
-      width: 248,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(height: topInset + (Platform.isWindows ? 40 : 18)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 16, 18),
+    final t = FluentTheme.of(context);
+    final view = NavigationView(
+      transitionBuilder: MediaQuery.disableAnimationsOf(context) ? (child, _) => child : null,
+      titleBar: TitleBar(
+        isBackButtonVisible: false,
+        height: isDesktop ? 40 : 48,
+        icon: Padding(padding: const EdgeInsets.only(left: 6), child: Image.asset('assets/app_icon.png', width: 18, height: 18)),
+        title: _DragArea(
           child: Row(children: [
-            Image.asset('assets/app_icon.png', width: 30, height: 30),
+            Text('FileForge', style: t.typography.caption?.copyWith(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(width: 10),
-            Text('FileForge', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5)),
+            ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => s.engine == null ? Text('· motor no disponible', style: TextStyle(color: Colors.red, fontSize: 12)) : const SizedBox(),
+            ),
           ]),
         ),
-        for (var i = 0; i < _dests.length; i++) _navItem(context, i),
-        const Spacer(),
-        _engineStatus(context),
-      ]),
-    );
-    final content = Container(
-      margin: EdgeInsets.only(top: Platform.isWindows ? 40 : topInset),
-      decoration: BoxDecoration(
-        color: translucent
-            ? (dark ? const Color(0xFF202027).withValues(alpha: 0.72) : Colors.white.withValues(alpha: 0.62))
-            : (dark ? const Color(0xFF1C1C22) : const Color(0xFFF9F9FB)),
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(10)),
-        border: Border(
-          left: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
-          top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
+        content: const _DragArea(child: SizedBox.expand()),
+        captionControls: Platform.isWindows ? const _WindowButtons() : null,
+      ),
+      pane: NavigationPane(
+        selected: index,
+        onChanged: (i) => setState(() => index = i),
+        displayMode: isMobile ? PaneDisplayMode.minimal : PaneDisplayMode.auto,
+        size: const NavigationPaneSize(openWidth: 248),
+        header: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: ListenableBuilder(listenable: s, builder: (_, _) => _CloudBadge(state: s)),
         ),
+        items: [
+          for (final d in _main.take(3)) _item(d),
+          PaneItemSeparator(),
+          for (final d in _main.skip(3).take(5)) _item(d),
+          PaneItemSeparator(),
+          for (final d in _main.skip(8)) _item(d),
+        ],
+        footerItems: [_item(_settings)],
       ),
-      child: ClipRRect(borderRadius: const BorderRadius.only(topLeft: Radius.circular(10)), child: body),
     );
-    return Scaffold(
-      backgroundColor: translucent ? Colors.transparent : (dark ? const Color(0xFF15151A) : const Color(0xFFEDEDF3)),
-      body: Stack(children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (compact) _rail(context) else sidebar,
-          Expanded(child: content),
-        ]),
-        if (Platform.isWindows) Positioned(top: 0, left: 0, right: 0, height: 40, child: _windowsTitleBar(context)),
-        if (Platform.isMacOS) const Positioned(top: 0, left: 0, right: 0, height: 28, child: DragToMoveArea(child: SizedBox.expand())),
-      ]),
-    );
-  }
-
-  Widget _windowsTitleBar(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    return Row(children: [
-      Expanded(
-        child: DragToMoveArea(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16),
-            child: Align(alignment: Alignment.centerLeft, child: Text('FileForge', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))),
-          ),
-        ),
-      ),
-      WindowCaptionButton.minimize(brightness: b, onPressed: () => windowManager.minimize()),
-      FutureBuilder<bool>(
-        future: windowManager.isMaximized(),
-        builder: (context, snap) => snap.data == true
-            ? WindowCaptionButton.unmaximize(brightness: b, onPressed: () async {
-                await windowManager.unmaximize();
-                setState(() {});
-              })
-            : WindowCaptionButton.maximize(brightness: b, onPressed: () async {
-                await windowManager.maximize();
-                setState(() {});
-              }),
-      ),
-      WindowCaptionButton.close(brightness: b, onPressed: () => windowManager.close()),
-    ]);
-  }
-
-  Widget _badge(int i, Widget icon) {
-    final n = widget.state.activeCount;
-    return i == 1 && n > 0 ? Badge(label: Text('$n'), child: icon) : icon;
-  }
-
-  Widget _navItem(BuildContext context, int i) {
-    final cs = Theme.of(context).colorScheme;
-    final sel = i == index;
-    final d = _dests[i];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => setState(() => index = i),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            height: 40,
-            decoration: BoxDecoration(
-              color: sel ? cs.onSurface.withValues(alpha: 0.07) : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+    if (!isDesktop) return view;
+    return DropTarget(
+      onDragEntered: (_) => setState(() => dragging = true),
+      onDragExited: (_) => setState(() => dragging = false),
+      onDragDone: (d) {
+        setState(() => dragging = false);
+        final paths = d.files.map((f) => f.path).toList();
+        final key = _all[index].key;
+        if (key == 'explorer') {
+          _explorerKey.currentState?.dropFromOs(paths);
+        } else if (key == 'cloud') {
+          s.navigate.value = 'cloud';
+          CloudPage.dropped.value = paths;
+        } else {
+          s.addFiles(paths);
+        }
+      },
+      child: Stack(children: [
+        view,
+        if (dragging)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                margin: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: t.accentColor.withValues(alpha: 0.08),
+                  border: Border.all(color: t.accentColor, width: 2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Acrylic(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      child: Text('Suelta para ${switch (_all[index].key) { 'explorer' => 'copiar aquí', 'cloud' => 'subir a Cloud Drive', _ => 'convertir' }}', style: t.typography.subtitle),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            child: Row(children: [
-              // Fluent selection pill
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutBack,
-                width: 3,
-                height: sel ? 18 : 0,
-                margin: const EdgeInsets.only(right: 10),
-                decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(3)),
-              ),
-              ListenableBuilder(
-                listenable: widget.state,
-                builder: (_, _) => _badge(i, Icon(sel ? d.selectedIcon : d.icon, size: 20, color: sel ? cs.primary : cs.onSurfaceVariant)),
-              ),
-              const SizedBox(width: 12),
-              Text(d.label, style: TextStyle(fontWeight: sel ? FontWeight.w600 : FontWeight.w400)),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Fade + slight lift when switching pages (instant with reduced motion).
+class _Body extends StatelessWidget {
+  const _Body({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class _DragArea extends StatelessWidget {
+  const _DragArea({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => isDesktop ? DragToMoveArea(child: Align(alignment: AlignmentDirectional.centerStart, child: child)) : child;
+}
+
+class _CloudBadge extends StatelessWidget {
+  const _CloudBadge({required this.state});
+  final AppState state;
+  @override
+  Widget build(BuildContext context) {
+    final t = FluentTheme.of(context);
+    final s = state;
+    final q = s.quota;
+    final used = (q?['used_bytes'] as num?)?.toDouble() ?? 0;
+    final total = (q?['quota_bytes'] as num?)?.toDouble() ?? 1;
+    final offline = s.cloudError != null;
+    return HoverButton(
+      onPressed: () => s.navigate.value = s.loggedIn ? 'cloud' : 'settings',
+      builder: (context, states) => Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: states.isHovered ? t.resources.subtleFillColorSecondary : t.resources.subtleFillColorTertiary, borderRadius: BorderRadius.circular(8)),
+        child: Row(children: [
+          Icon(s.loggedIn ? (offline ? FluentIcons.cloud_not_synced : FluentIcons.cloud) : FluentIcons.contact, size: 16, color: offline ? Colors.orange : t.accentColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.loggedIn ? (s.user['display_name'] as String? ?? 'Cloud Drive') : 'Iniciar sesión en la nube', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              if (s.loggedIn && q != null) ...[
+                const SizedBox(height: 3),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: SizedBox(height: 3, child: Stack(children: [
+                    Container(color: t.resources.controlStrongFillColorDisabled),
+                    FractionallySizedBox(widthFactor: (used / total).clamp(0.0, 1.0), child: Container(color: offline ? Colors.orange : t.accentColor)),
+                  ])),
+                ),
+                const SizedBox(height: 2),
+                Text('${fmtBytes(used)} de ${fmtBytes(total)}${offline ? ' · sin conexión' : ''}', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: t.resources.textFillColorSecondary)),
+              ],
             ]),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _rail(BuildContext context) => ListenableBuilder(
-        listenable: widget.state,
-        builder: (context, _) => NavigationRail(
-          backgroundColor: Colors.transparent,
-          selectedIndex: index,
-          labelType: NavigationRailLabelType.all,
-          leading: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Image.asset('assets/app_icon.png', width: 32)),
-          onDestinationSelected: (i) => setState(() => index = i),
-          destinations: [
-            for (var i = 0; i < _dests.length; i++)
-              NavigationRailDestination(icon: _badge(i, Icon(_dests[i].icon)), selectedIcon: Icon(_dests[i].selectedIcon), label: Text(_dests[i].label)),
-          ],
-        ),
-      );
-
-  Widget _engineStatus(BuildContext context) {
-    final s = widget.state;
-    final cs = Theme.of(context).colorScheme;
-    return ListenableBuilder(
-      listenable: s,
-      builder: (context, _) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _dot(s.engine != null, s.engine != null ? 'Motor Rust ${s.info['version'] ?? ''}' : 'Motor no disponible', cs),
-          const SizedBox(height: 6),
-          _dot(s.ffmpegAvailable, s.ffmpegAvailable ? 'FFmpeg listo${s.hwEncoders.isNotEmpty ? ' · HW' : ''}' : 'FFmpeg no encontrado', cs),
-          const SizedBox(height: 6),
-          _dot(true, '100 % local · sin conexión', cs),
         ]),
       ),
     );
   }
+}
 
-  Widget _dot(bool ok, String text, ColorScheme cs) => Row(children: [
-        Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: ok ? const Color(0xFF22C55E) : cs.error)),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant), overflow: TextOverflow.ellipsis)),
-      ]);
-
-  // ---- mobile: platform navigation --------------------------------------------
-
-  Widget _mobile(BuildContext context, Widget body) {
-    final s = widget.state;
-    final title = Text(_dests[index].label);
-    if (Platform.isIOS) {
-      return Scaffold(
-        appBar: CupertinoNavigationBar(middle: title, automaticBackgroundVisibility: false),
-        body: SafeArea(child: body),
-        bottomNavigationBar: ListenableBuilder(
-          listenable: s,
-          builder: (context, _) => CupertinoTabBar(
-            currentIndex: index,
-            onTap: (i) => setState(() => index = i),
-            items: [
-              for (var i = 0; i < _dests.length; i++) BottomNavigationBarItem(icon: _badge(i, Icon(_dests[i].cupertinoIcon)), label: _dests[i].label),
-            ],
-          ),
+class _WindowButtons extends StatelessWidget {
+  const _WindowButtons();
+  @override
+  Widget build(BuildContext context) {
+    final b = FluentTheme.of(context).brightness;
+    return SizedBox(
+      width: 138,
+      height: 40,
+      child: Row(children: [
+        Expanded(child: WindowCaptionButton.minimize(brightness: b, onPressed: () => windowManager.minimize())),
+        Expanded(
+          child: WindowCaptionButton.maximize(brightness: b, onPressed: () async => await windowManager.isMaximized() ? windowManager.unmaximize() : windowManager.maximize()),
         ),
-      );
-    }
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [Image.asset('assets/app_icon.png', width: 26), const SizedBox(width: 10), title]),
-        backgroundColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-      ),
-      body: body,
-      bottomNavigationBar: ListenableBuilder(
-        listenable: s,
-        builder: (context, _) => NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => setState(() => index = i),
-          destinations: [
-            for (var i = 0; i < _dests.length; i++)
-              NavigationDestination(icon: _badge(i, Icon(_dests[i].icon)), selectedIcon: Icon(_dests[i].selectedIcon), label: _dests[i].label),
-          ],
-        ),
-      ),
+        Expanded(child: WindowCaptionButton.close(brightness: b, onPressed: () => windowManager.close())),
+      ]),
     );
   }
 }

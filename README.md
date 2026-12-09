@@ -1,81 +1,101 @@
 <p align="center"><img src="branding/icon-1024.png" width="112" alt=""></p>
 
 <h1 align="center">FileForge</h1>
-<p align="center"><b>Conversor de archivos nativo, multiplataforma y 100 % local.</b><br>
-Imágenes · audio y vídeo · PDF · compresión · datos — sin subir nada a Internet.</p>
+<p align="center"><b>Gestor de archivos, conversor universal, nube privada y CLI — un solo ecosistema nativo.</b><br>
+Flutter compilado a código nativo · motor en Rust · FFmpeg · nube Rust + PostgreSQL + Tigris en Fly.io</p>
 
 <p align="center">
 <a href="https://github.com/VIcStyless/FileForge/actions/workflows/build.yml"><img src="https://github.com/VIcStyless/FileForge/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+<img src="https://img.shields.io/badge/licencia-MIT-6d3df0" alt="MIT">
 </p>
 
-FileForge es una **aplicación compilada** para cada sistema (no es una web
-dentro de Electron ni de un WebView): interfaz en **Flutter** (compilada AOT a
-código máquina), motor de conversión en **Rust** llamado por FFI, y
-**FFmpeg** para multimedia.
+![FileForge en Linux](docs/img/explorer-dark.png)
 
-![FileForge en Linux](docs/img/linux-dark.png)
+FileForge no es una web dentro de Electron ni un WebView: la interfaz es
+**Flutter compilado AOT** con **Fluent Design de Windows 11** (`fluent_ui`), y
+todo el trabajo pesado lo hace un **motor en Rust** llamado por FFI. La
+**CLI `fileforge` usa exactamente el mismo motor**, y la nube **FileForge
+Cloud** es una API en Rust desplegada en Fly.io.
 
-## Qué convierte
+## Qué hace
 
-| Herramienta | Formatos |
+| Área | Funciones |
 |---|---|
-| Imágenes | PNG, JPEG, WebP (sin pérdida), AVIF, BMP, GIF, TIFF, ICO, TGA, QOI — con redimensionado |
-| Audio y vídeo (FFmpeg) | MP3, AAC (.m4a), Opus, FLAC, WAV, MP4 H.264 (+ hardware: NVENC, QSV, AMF, VideoToolbox), WebM VP9, MKV remux, GIF |
-| PDF | Unir, separar por páginas, imágenes → PDF |
-| Compresión | ZIP y TAR.GZ (archivos y carpetas), extraer ZIP / TAR / TAR.GZ / GZ |
-| Datos | CSV ↔ JSON, Markdown → HTML |
+| **Mi equipo** (gestor de archivos) | Pestañas, doble panel, breadcrumbs, atrás/adelante/arriba, accesos rápidos y unidades, vistas detalles/lista/iconos con miniaturas, ordenar, filtrar y buscar en subcarpetas, selección múltiple, atajos (Supr, F2, F5, Ctrl+A/C/X/V), menú contextual, arrastrar y soltar, vista previa, propiedades (EXIF, streams, páginas), favoritos, crear/renombrar/copiar/mover con progreso, papelera del sistema con confirmación |
+| **Conversor** | Imágenes (PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, QOI, SVG), audio (MP3, AAC/M4A, Opus, OGG, FLAC, WAV, WMA), vídeo (MP4, WebM, MKV, MOV, AVI, MPEG, GIF, fotogramas), documentos (PDF, DOCX, ODT, RTF, TXT, MD, HTML, XLSX, CSV, JSON, PPTX), PDF (unir, separar, imágenes → PDF, PDF → imagen/texto), archivos (ZIP, 7Z, TAR, TAR.GZ/BZ2/XZ). Calidad, tamaño, bitrate, frecuencia, FPS, CRF. Lotes |
+| **Cloud Drive** | Subir/descargar (multiparte, reanudable), carpetas, mover, copiar, renombrar, papelera con restauración, versiones, búsqueda, favoritos, compartir con contraseña/caducidad/límite de descargas, cuota, conversión de archivos de la nube en el dispositivo |
+| **Sincronización** | Carpetas locales ↔ nube entre dispositivos, bidireccional o en un sentido, conflictos sin pérdida (se guardan ambas versiones), pausa, automática, historial |
+| **Transferencias** | Progreso, velocidad, tiempo restante, pausar/reanudar/cancelar/reintentar, historial |
+| **Cuenta** | Registro, inicio de sesión, recuperación con códigos, perfil, cambio de contraseña, sesiones por dispositivo y revocación, eliminar cuenta |
+| **Herramientas** | QR, conversor de unidades, calculadora de tamaño, comparador, visor de metadatos, detector de formatos, renombrado masivo, hashes, eliminar metadatos, verificación de integridad |
+| **CLI** | `fileforge convert/compress/resize/batch/archive/extract/hash/verify/qr/rename/compare/du/info/detect/doctor/history` y `fileforge cloud …` — JSON, códigos de salida, progreso, autocompletado |
 
-Cada salida se escribe en un temporal, se **verifica** (se vuelve a abrir y
-analizar) y solo entonces se renombra; nunca se sobrescriben archivos
-existentes. Cancelar una tarea detiene el trabajo (incluido el proceso de
-FFmpeg) y borra los temporales.
+## Estado real
 
-## Estado por plataforma
+**PROBADO** = ejecutado con archivos/servicios reales en esta sesión ·
+**COMPILADO** = compila, sin prueba funcional completa · **IMPLEMENTADO** =
+código escrito, pendiente de compilar en su plataforma · **PENDIENTE** = no hecho.
 
-| Plataforma | Estado | Cómo se compila | Documentación |
-|---|---|---|---|
-| Linux x64 | ✅ Compilada y probada (prueba de integración real) | local + CI | [docs/platforms/linux.md](docs/platforms/linux.md) |
-| Android | ✅ APK/AAB compilados (sin probar en dispositivo) | local + CI | [docs/platforms/android.md](docs/platforms/android.md) |
-| Windows 10/11 | 🛠️ Proyecto e instalador listos, compila en CI | CI (windows-latest) | [docs/platforms/windows.md](docs/platforms/windows.md) |
-| macOS | 🛠️ Proyecto listo, compila en CI | CI (macos-latest) | [docs/platforms/macos.md](docs/platforms/macos.md) |
-| iOS / iPadOS | 🛠️ Proyecto listo, build sin firmar en CI | CI (macos-latest) | [docs/platforms/ios.md](docs/platforms/ios.md) |
+| Componente | Estado |
+|---|---|
+| Motor Rust (conversiones, archivos, herramientas) | **PROBADO** en Linux: imagen, audio, vídeo, documentos, 6 formatos de archivo con extracción idéntica bit a bit, zip-slip, EXIF |
+| CLI `fileforge` (Linux) | **PROBADO** |
+| Backend FileForge Cloud en Fly.io (Postgres + Tigris) | **PROBADO** en producción: https://fileforge-cloud.fly.dev |
+| Sincronización y conflictos entre dos dispositivos | **PROBADO** (`scripts/e2e-cloud.sh`, 23 comprobaciones) |
+| App de escritorio Linux | ver «Plataformas» |
+| Windows, macOS, iOS | **IMPLEMENTADO**: se compilan en GitHub Actions |
+| Android | ver «Plataformas» |
 
-El estado real de cada build está en la pestaña **Actions**. Los instaladores
-se publican en **Releases** solo cuando CI los genera a partir de una etiqueta `v*`.
+Detalle de formatos y qué se probó: [docs/FORMATS.md](docs/FORMATS.md) ·
+Pendiente: [docs/ROADMAP.md](docs/ROADMAP.md)
+
+## Plataformas
+
+| Plataforma | Estado | Cómo se compila |
+|---|---|---|
+| Linux x64 | (se actualiza al final de la sesión) | local + CI |
+| Windows 10/11 | IMPLEMENTADO — compila en CI (instalador Inno Setup + ZIP portable con FFmpeg) | CI |
+| macOS | IMPLEMENTADO — compila en CI (DMG, firma ad-hoc) | CI |
+| Android | (se actualiza al final de la sesión) | local + CI |
+| iOS | IMPLEMENTADO — build sin firmar en CI | CI |
+
+## Empezar
+
+```bash
+fileforge doctor
+fileforge convert foto.png --to webp --quality 80
+fileforge convert informe.docx --to pdf
+fileforge archive ./carpeta --format 7z
+fileforge register --email tu@correo.com      # o: fileforge login
+fileforge cloud upload informe.pdf --to /Documentos
+fileforge cloud sync --add ~/Trabajo --remote /Trabajo && fileforge cloud sync
+```
+
+Referencia completa: [docs/CLI.md](docs/CLI.md) · Instalación y compilación:
+[INSTALL.md](INSTALL.md)
 
 ## Estructura
 
 ```
-engine/            Motor Rust (cdylib/staticlib + CLI) — conversiones, cola, FFI
-fileforge_native/  Plugin FFI de Flutter: compila el motor para cada plataforma
-app/               App Flutter (Windows, macOS, Linux, Android, iOS)
-packaging/         Instalador Inno Setup, AppImage/.desktop, DMG
-web/               Web complementaria (presentación y descargas)
-docs/              Arquitectura y guías por plataforma
+app/               App Flutter (Windows, macOS, Linux, Android, iOS) — Fluent Design
+fileforge_native/  Plugin FFI: compila el motor Rust para cada plataforma
+engine/            Motor Rust: conversiones, archivos, herramientas, cliente cloud, sync, CLI
+backend/           FileForge Cloud: Axum + PostgreSQL + S3/Tigris (Dockerfile, fly.toml)
+scripts/           e2e-cloud.sh (prueba extremo a extremo)
+packaging/         Inno Setup, AppImage/.desktop, DMG
+docs/              ARCHITECTURE · CLI · CLOUD · FORMATS · ROADMAP · plataformas
 ```
 
-Arquitectura detallada: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
-Pendiente: [docs/ROADMAP.md](docs/ROADMAP.md)
+Arquitectura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Nube, API,
+seguridad y costes: [docs/CLOUD.md](docs/CLOUD.md)
 
-## Compilar
+## Privacidad
 
-Requisitos: Flutter 3.50+, Rust estable, y las herramientas de cada plataforma.
-
-```bash
-# Motor + pruebas (incluye conversiones reales con FFmpeg)
-cd engine && cargo test --release -- --test-threads=1
-
-# App de escritorio (el plugin compila el motor Rust automáticamente)
-cd app && flutter build linux --release     # o: windows / macos
-flutter test integration_test -d linux      # prueba E2E con la app real
-
-# Android (necesita NDK + cargo-ndk + targets de Rust)
-flutter build apk --release --split-per-abi && flutter build appbundle
-
-# CLI del motor
-cd engine && cargo run --release --bin fileforge-cli -- image.convert --opt format=webp foto.png
-```
+Las conversiones se hacen en tu dispositivo. Los archivos de la nube son
+privados por defecto; el servidor solo guarda metadatos y firma URLs de corta
+duración para que tu dispositivo hable directamente con el almacenamiento.
 
 ## Licencia
 
 MIT. Componentes de terceros (incluido FFmpeg en Windows): [THIRD_PARTY.md](THIRD_PARTY.md).
+Seguridad: [SECURITY.md](SECURITY.md) · Contribuir: [CONTRIBUTING.md](CONTRIBUTING.md)

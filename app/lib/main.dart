@@ -23,6 +23,10 @@ Future<void> main(List<String> args) async {
   };
 
   runApp(FileForgeApp(state: state));
+  // `--page=explorer` (or explorer:/some/path, cloud, converter…) opens a section directly.
+  for (final a in args.where((a) => a.startsWith('--page='))) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => state.navigate.value = a.substring(7));
+  }
   // Files passed by the OS ("Open with", Explorer/Finder/Files, share sheet).
-  await Intake(state).init(args);
+  await Intake(state).init(args.where((a) => !a.startsWith('--page=')).toList());
 }

@@ -295,3 +295,24 @@ pub async fn update_me(State(st): State<AppState>, u: AuthUser, Json(p): Json<Me
     }
     me(State(st), u).await
 }
+
+/// Delete the account and everything in it (files, versions, blobs, shares,
+/// sessions). Requires the password.
+pub async fn delete_me(State(st): State<AppState>, u: AuthUser, Json(p): Json<PasswordOnly>) -> ApiResult<Json<Value>> {
+    let (hash,): (String,) = sqlx::query_as("SELECT password_hash FROM users WHERE id = $1").bind(u.id).fetch_one(&st.db).await?;
+    let pw = p.password.clone();
+    if !tokio::task::spawn_blocking(move || verify_password(&pw, &hash)).await.map_err(ApiError::internal)? {
+        return Err(ApiError::forbidden("Contraseña incorrecta"));
+    }
+    let keys: Vec<(String,)> = sqlx::query_as("SELECT DISTINCT storage_key FROM versions WHERE owner_id = $1").bind(u.id).fetch_all(&st.db).await?;
+    let ups: Vec<(Uuid, String, Option<String>)> = sqlx::query_as("SELECT id, storage_key, s3_upload_id FROM uploads WHERE owner_id = $1").bind(u.id).fetch_all(&st.db).await?;
+    sqlx::query("DELETE FROM users WHERE id = $1").bind(u.id).execute(&st.db).await?;
+    for (id, key, s3) in ups {
+        st.storage.abort(&key, s3.as_deref(), id).await;
+    }
+    for (k,) in &keys {
+        st.storage.delete(k).await;
+    }
+    tracing::info!("account deleted");
+    Ok(Json(json!({ "deleted": true, "blobs": keys.len() })))
+}

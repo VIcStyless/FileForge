@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:fileforge/src/app.dart';
 import 'package:fileforge/src/app_state.dart';
 import 'package:fileforge_native/fileforge_native.dart';
-import 'package:flutter/material.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -32,14 +32,18 @@ List<int> tinyBmp() => [
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('native engine loads and reports its capabilities', (t) async {
+  testWidgets('native engine loads, routes formats and answers calls', (t) async {
     final e = FileForgeNative.load();
     final info = e.info();
     expect(info['version'], isNotEmpty);
-    expect((info['ops'] as List).length, greaterThanOrEqualTo(9));
+    expect((info['ops'] as List).length, greaterThanOrEqualTo(20));
+    final formats = e.callSync('formats') as Map;
+    expect((formats['image']['out'] as List), contains('webp'));
+    final route = e.callSync('route', {'path': '/x/doc.md', 'to': 'pdf'}) as Map;
+    expect(route['op'], 'doc.convert');
   });
 
-  testWidgets('convert an image through the UI', (t) async {
+  testWidgets('convert an image through the converter UI', (t) async {
     final dir = Directory(p.join((await getTemporaryDirectory()).path, 'ff-it-${DateTime.now().millisecondsSinceEpoch}'));
     await dir.create(recursive: true);
     final src = File(p.join(dir.path, 'pixel.bmp'))..writeAsBytesSync(tinyBmp());
@@ -53,30 +57,36 @@ void main() {
     await t.pumpWidget(FileForgeApp(state: state));
     await t.pumpAndSettle();
     state.addFiles([src.path]); // same entry point as drag & drop / "Open with"
-    await t.pumpAndSettle();
+    await waitFor(t, () => find.text('PNG').evaluate().isNotEmpty, seconds: 20);
 
-    // Pick the image tool and PNG output, then start from the button.
-    await t.tap(find.text('Imágenes').first);
+    await t.tap(find.text('PNG').first);
     await t.pumpAndSettle();
-    await t.tap(find.byType(DropdownButtonFormField<String>).first);
-    await t.pumpAndSettle();
-    await t.tap(find.text('PNG').last);
-    await t.pumpAndSettle();
-    await t.tap(find.textContaining('Convertir 1 archivo'));
+    await t.tap(find.textContaining('Iniciar (1 archivo'));
     await t.pump();
 
-    await waitFor(t, () => state.history.isNotEmpty);
-    final job = state.history.first.job;
+    await waitFor(t, () => state.jobs.values.any((j) => j.op == 'image.convert' && j.isFinal));
+    final job = state.jobs.values.firstWhere((j) => j.op == 'image.convert');
     expect(job.state, 'done', reason: job.message);
     final out = File(job.outputs.first['path'] as String);
     expect(out.existsSync(), isTrue);
     expect(out.readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
     expect(job.outputs.first['verified'], isTrue);
     expect(dir.listSync().where((f) => f.path.contains('fileforge-tmp')), isEmpty);
+    await dir.delete(recursive: true);
+  });
 
-    // The queue page shows the finished job.
+  testWidgets('file manager lists a folder and navigates into it', (t) async {
+    final dir = Directory(p.join((await getTemporaryDirectory()).path, 'ff-fm-${DateTime.now().millisecondsSinceEpoch}'));
+    await Directory(p.join(dir.path, 'subcarpeta')).create(recursive: true);
+    File(p.join(dir.path, 'nota.txt')).writeAsStringSync('hola');
+
+    final state = AppState();
+    await state.init();
+    await t.pumpWidget(FileForgeApp(state: state));
     await t.pumpAndSettle();
-    expect(find.text('Completado'), findsWidgets);
+    state.navigate.value = 'explorer:${dir.path}';
+    await waitFor(t, () => find.text('nota.txt').evaluate().isNotEmpty, seconds: 20);
+    expect(find.text('subcarpeta'), findsWidgets);
     await dir.delete(recursive: true);
   });
 }

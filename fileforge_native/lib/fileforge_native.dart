@@ -7,6 +7,7 @@ library;
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 
@@ -14,6 +15,7 @@ typedef _StrFn = Pointer<Utf8> Function();
 typedef _StrArgFn = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef _FreeC = Void Function(Pointer<Utf8>);
 typedef _FreeD = void Function(Pointer<Utf8>);
+typedef _CallFn = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>);
 typedef _IdC = Bool Function(Uint64);
 typedef _IdD = bool Function(int);
 
@@ -24,6 +26,20 @@ class EngineUnavailable implements Exception {
   String toString() => 'Motor nativo no disponible: $reason';
 }
 
+/// Error returned by the engine. [category] comes from the `[auth]`,
+/// `[offline]`, `[conflict]`, `[notfound]`, `[quota]` prefixes of cloud errors.
+class EngineError implements Exception {
+  EngineError(String raw)
+      : category = RegExp(r'^\[([a-z]+)[^\]]*\]').firstMatch(raw)?.group(1),
+        message = raw.replaceFirst(RegExp(r'^\[[^\]]*\]\s*'), '');
+  final String? category;
+  final String message;
+  bool get isAuth => category == 'auth';
+  bool get isOffline => category == 'offline';
+  @override
+  String toString() => message;
+}
+
 class FileForgeNative {
   FileForgeNative._(DynamicLibrary lib)
       : _free = lib.lookupFunction<_FreeC, _FreeD>('ff_free'),
@@ -31,6 +47,7 @@ class FileForgeNative {
         _jobs = lib.lookupFunction<_StrFn, _StrFn>('ff_jobs'),
         _submit = lib.lookupFunction<_StrArgFn, _StrArgFn>('ff_submit'),
         _setConfig = lib.lookupFunction<_StrArgFn, _StrArgFn>('ff_set_config'),
+        _call2 = lib.lookupFunction<_CallFn, _CallFn>('ff_call'),
         _cancel = lib.lookupFunction<_IdC, _IdD>('ff_cancel'),
         _forget = lib.lookupFunction<_IdC, _IdD>('ff_forget');
 
@@ -38,6 +55,7 @@ class FileForgeNative {
   final _StrFn _info, _jobs;
   final _StrArgFn _submit, _setConfig;
   final _IdD _cancel, _forget;
+  final _CallFn _call2;
 
   static FileForgeNative? _instance;
 
@@ -106,6 +124,27 @@ class FileForgeNative {
 
   Map<String, dynamic> setConfig(Map<String, dynamic> config) =>
       _callArg(_setConfig, config) as Map<String, dynamic>;
+
+  /// Blocking request/response call (see engine/src/calls.rs). Prefer [call],
+  /// which runs it on a background isolate so the UI never stalls.
+  dynamic callSync(String method, [Object? args]) {
+    final m = method.toNativeUtf8();
+    final a = jsonEncode(args ?? const {}).toNativeUtf8();
+    try {
+      final r = _call(_call2(m, a)) as Map<String, dynamic>;
+      if (r['ok'] == true) return r['data'];
+      throw EngineError('${r['error']}');
+    } finally {
+      malloc.free(m);
+      malloc.free(a);
+    }
+  }
+
+  /// [callSync] on a short-lived isolate (network, hashing, archive listing…).
+  static Future<dynamic> call(String method, [Object? args]) {
+    final json = jsonEncode(args ?? const {});
+    return Isolate.run(() => FileForgeNative.load().callSync(method, jsonDecode(json)));
+  }
 
   bool cancel(int id) => _cancel(id);
   bool forget(int id) => _forget(id);

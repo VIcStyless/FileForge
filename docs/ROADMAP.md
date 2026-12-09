@@ -1,33 +1,50 @@
 # Pendiente
 
-Lista honesta de lo que falta. Ver el estado de cada plataforma en el README.
+Lista honesta de lo que falta. El estado de cada plataforma está en el README.
 
 ## Plataformas
-- **Windows / macOS / iOS**: el proyecto y la integración están escritos, pero
-  no se han compilado en la máquina de desarrollo (Linux). Se compilan en
-  GitHub Actions; hasta que un run salga verde no hay que darlos por buenos.
-- **Android**: APK/AAB compilados, pero **no probados en un dispositivo** todavía.
-- **Firma**: Windows (Authenticode), macOS (Developer ID + notarización),
-  iOS (App Store / TestFlight) y Android (clave de Play) necesitan
-  certificados y cuentas que no están configurados. Los builds actuales van
-  sin firmar (macOS: firma ad-hoc; Android: clave de depuración salvo que se
-  definan los secretos `ANDROID_KEYSTORE_*`).
 
-## Funciones
-- **Audio/vídeo en Android e iOS**: no hay FFmpeg en móviles (ffmpeg-kit está
-  retirado). Opciones: compilar FFmpeg para Android/iOS y enlazarlo desde el
-  motor, o usar MediaCodec / AVFoundation por canales de plataforma.
-- **Instancia única en escritorio**: al abrir varios archivos desde el
-  Explorador cada uno abre otra ventana; falta reenviar los argumentos a la
-  instancia existente.
-- **Varias ventanas**: no implementado.
-- **Extensión de compartir en iOS** (Share Extension): hoy iOS recibe archivos
-  por "Abrir en…/Copiar a FileForge" (carpeta Inbox) y el selector de documentos.
-- **Menú contextual de Windows 11** (menú moderno, `IExplorerCommand` + MSIX):
-  hoy se registra el menú clásico ("Mostrar más opciones").
-- **Integración con Finder/Nautilus** más allá de "Abrir con" (acciones rápidas,
-  scripts de Nautilus).
-- **WebP con pérdida, HEIC, DOCX/ODT → PDF**: no soportados aún.
-- **Migración a `material_ui`/`cupertino_ui`** (Flutter 3.47+ marca como
-  obsoletos `package:flutter/material.dart` y `cupertino.dart`) y a la API
-  nueva de `window_manager`/`tray_manager` basada en `nativeapi`.
+- **Windows / macOS / iOS**: el código y la integración están escritos, pero
+  la máquina de desarrollo es Linux. Se compilan en GitHub Actions; hasta que
+  un run salga verde no hay que darlos por buenos.
+- **Android**: se compila con el SDK/NDK locales y en CI, pero no se ha
+  probado en un dispositivo real con la interfaz nueva.
+- **Firma**: Windows (Authenticode), macOS (Developer ID + notarización), iOS
+  (App Store/TestFlight) y Android (clave de Play) necesitan certificados y
+  cuentas que no están configurados.
+- **Instaladores adicionales**: MSI (hoy instalador Inno Setup `.exe`), DEB y
+  RPM (hoy AppImage + `.tar.gz`), Microsoft Store/MSIX.
+
+## Gestor de archivos
+
+- Arrastrar desde FileForge **hacia** otras aplicaciones (hoy: dentro de la app
+  y desde el sistema hacia la app).
+- Miniaturas de vídeo y PDF (hoy: imágenes).
+- Menú contextual de Windows 11 (`IExplorerCommand`), acciones de Finder y
+  scripts de Nautilus más allá de "Abrir con".
+- Instancia única en escritorio (cada "Abrir con" abre otra ventana).
+
+## Cloud
+
+- Recuperación de cuenta por correo (hoy: códigos de recuperación de un solo
+  uso; el servidor no envía correo).
+- Sincronización en segundo plano en Android (WorkManager) e iOS (BGTasks):
+  hoy la sincronización automática funciona mientras la app está abierta y en
+  la CLI con `--watch`.
+- Detección de cambios por eventos del sistema de archivos para sync
+  instantánea (hoy: comparación periódica eficiente por tamaño/mtime + SHA-256).
+- Borrado de carpetas vacías durante la sincronización.
+- Cifrado de extremo a extremo opcional (hoy: cifrado en tránsito y en reposo
+  del proveedor; el servidor no ve contraseñas ni tokens en claro).
+- Copias de seguridad de PostgreSQL más allá de los snapshots diarios de
+  volumen de Fly (`fly postgres create --enable-backups` o `pg_dump` programado).
+- Panel web de administración (cuotas por usuario: hoy por variable de entorno).
+
+## Conversión
+
+- Audio/vídeo en Android e iOS (no hay FFmpeg en móviles).
+- Decodificación AVIF y HEIC.
+- Vectorización real de imágenes a SVG (hoy: SVG con la imagen incrustada).
+- OCR para PDF escaneados.
+- Maquetación fiel de DOCX/PPTX → PDF sin LibreOffice (el motor nativo
+  conserva texto y estructura).

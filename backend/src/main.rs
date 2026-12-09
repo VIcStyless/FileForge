@@ -141,6 +141,7 @@ fn router(state: AppState) -> Router {
         .route("/auth/recover", post(auth::recover))
         .route("/auth/recovery-codes", post(auth::new_recovery_codes))
         .route("/me", get(auth::me).patch(auth::update_me))
+        .route("/me/delete", post(auth::delete_me))
         .route("/nodes", get(files::list))
         .route("/nodes/{id}", get(files::get_node).patch(files::update).delete(files::trash))
         .route("/nodes/{id}/tree", get(files::tree))

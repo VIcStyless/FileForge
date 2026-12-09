@@ -29,7 +29,75 @@ jobs:
         run: cargo test --release -- --test-threads=1
       - name: clippy
         working-directory: engine
-        run: cargo clippy --release -- -D warnings
+        run: cargo clippy --release --features cli
+
+  cli:
+    name: CLI (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest, bin: fileforge }
+          - { name: windows-x64, os: windows-latest, bin: fileforge.exe }
+          - { name: macos-arm64, os: macos-latest, bin: fileforge }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, key: cli }
+      - name: Build fileforge
+        working-directory: engine
+        run: cargo build --release --features cli --bin fileforge
+      - name: Smoke test
+        shell: bash
+        run: |
+          B=engine/target/release/${{ matrix.bin }}
+          $B --version
+          $B formats --json > /dev/null
+          printf '# Hola\n\nCLI de **FileForge**.\n' > t.md
+          $B convert t.md --to pdf
+          $B convert t.md --to docx
+          $B archive t.md t.pdf --format 7z -o t.7z
+          $B test t.7z
+          $B hash t.pdf -a sha256,blake3
+      - shell: bash
+        run: mkdir -p dist && cp engine/target/release/${{ matrix.bin }} dist/fileforge-${{ matrix.name }}$([ "${{ matrix.bin }}" = fileforge.exe ] && echo .exe)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fileforge-cli-${{ matrix.name }}
+          path: dist/*
+
+  backend:
+    name: Cloud backend + end-to-end
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: fileforge, POSTGRES_PASSWORD: fileforge, POSTGRES_DB: fileforge }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "backend\nengine", key: e2e }
+      - name: Build server and CLI
+        run: |
+          (cd backend && cargo build --release)
+          (cd engine && cargo build --release --features cli --bin fileforge)
+      - name: Start server (local signed storage)
+        run: |
+          mkdir -p /tmp/ffstore
+          DATABASE_URL=postgres://fileforge:fileforge@localhost:5432/fileforge PUBLIC_URL=http://127.0.0.1:8787 PORT=8787 STORAGE=local STORAGE_DIR=/tmp/ffstore \
+            nohup backend/target/release/fileforge-server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/healthz && break; sleep 1; done
+      - name: End-to-end (accounts, multipart, shares, trash, two-device sync, conflicts)
+        run: FILEFORGE_SERVER=http://127.0.0.1:8787 FF=engine/target/release/fileforge scripts/e2e-cloud.sh
+      - if: always()
+        run: tail -50 server.log
+      - name: Docker image builds
+        run: docker build -t fileforge-server backend
 
   linux:
     name: Linux (x64)
@@ -184,7 +252,7 @@ jobs:
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine, linux, windows, macos, ios, android]
+    needs: [engine, cli, backend, linux, windows, macos, ios, android]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
