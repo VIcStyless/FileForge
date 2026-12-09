@@ -4,11 +4,13 @@ Lista honesta de lo que falta. El estado de cada plataforma está en el README.
 
 ## Plataformas
 
-- **Windows / macOS / iOS**: el código y la integración están escritos, pero
-  la máquina de desarrollo es Linux. Se compilan en GitHub Actions; hasta que
-  un run salga verde no hay que darlos por buenos.
-- **Android**: se compila con el SDK/NDK locales y en CI, pero no se ha
-  probado en un dispositivo real con la interfaz nueva.
+- **Windows**: compila y pasa la prueba de integración en GitHub Actions
+  (instalador y ZIP portable como artefactos); falta probarlo a mano en un PC.
+- **macOS / iOS**: el código y la integración están escritos, pero los trabajos
+  de macOS de GitHub Actions no han recibido *runner* en ningún run; sin
+  verificar hasta que uno salga verde.
+- **Android**: APKs compilados en local (arm64-v8a, armeabi-v7a, x86_64) con
+  el motor Rust; no se ha probado en un dispositivo real con la interfaz nueva.
 - **Firma**: Windows (Authenticode), macOS (Developer ID + notarización), iOS
   (App Store/TestFlight) y Android (clave de Play) necesitan certificados y
   cuentas que no están configurados.
