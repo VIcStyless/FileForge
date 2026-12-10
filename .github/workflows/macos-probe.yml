@@ -1,21 +1,33 @@
 name: macOS runner probe
 
-# Which GitHub-hosted macOS images can this repository get right now?
+# Checks how Rust resolves inside an Xcode-like environment on each macOS image.
 on:
   workflow_dispatch:
 
 jobs:
   probe:
-    name: ${{ matrix.label }}
+    name: probe ${{ matrix.n }}
     strategy:
       fail-fast: false
       matrix:
-        label: [macos-15-intel, macos-13, macos-14, macos-15, macos-26, macos-latest]
-    runs-on: ${{ matrix.label }}
-    timeout-minutes: 10
+        n: [1, 2, 3, 4, 5, 6]
+    runs-on: macos-15-intel
+    timeout-minutes: 15
     steps:
-      - run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
-          ls /Applications | grep -i xcode | head -5
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - name: Rust as Xcode's script phase sees it
+        run: |
+          echo "IMAGE=$ImageVersion"
+          which -a cargo rustc rustup || true
+          cargo new --lib /tmp/tiny >/dev/null && cd /tmp/tiny
+          XPATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+          echo "--- old script PATH: cargo = $(PATH=$XPATH command -v cargo)"
+          if env -i HOME="$HOME" PATH="$XPATH" cargo build --target aarch64-apple-darwin -q 2>/dev/null; then echo "OLD: ok"; else echo "OLD: FAILS"; fi
+          cargo clean -q
+          NPATH="$HOME/.cargo/bin:/usr/local/opt/rustup/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+          RUSTUP=$(PATH=$NPATH command -v rustup)
+          echo "--- new script: rustup = $RUSTUP"
+          env -i HOME="$HOME" PATH="$NPATH" "$RUSTUP" target add --toolchain stable aarch64-apple-darwin
+          if env -i HOME="$HOME" PATH="$NPATH" "$RUSTUP" run stable cargo build --target aarch64-apple-darwin -q; then echo "NEW: ok"; else echo "NEW: FAILS"; exit 1; fi
