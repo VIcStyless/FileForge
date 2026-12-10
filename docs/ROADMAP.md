@@ -7,12 +7,15 @@ Lista honesta de lo que falta. El estado de cada plataforma está en el README.
 - **Windows**: compila y pasa la prueba de integración en GitHub Actions
   (instalador y ZIP portable como artefactos); falta probarlo a mano en un PC.
 - **macOS / iOS**: compilan en GitHub Actions en máquinas Intel
-  (`macos-15-intel`), porque las arm64 no se asignaban por falta de capacidad.
-  macOS pasa la prueba de integración y genera el DMG; iOS genera la app sin
-  firmar. Falta probar en un Mac y en un iPhone reales. Flutter avisa de que
-  dejará de soportar compilar en Mac Intel: habrá que volver a `macos-latest`
-  (arm64) cuando GitHub tenga capacidad. Se fija Xcode 16.x porque la imagen
-  `macos-15` de diciembre de 2026 rompía la compilación de iOS sin firma.
+  (`macos-15-intel`, Xcode 16.4), porque las arm64 no se asignaban por falta
+  de capacidad, y se publican en las releases desde v0.2.1. macOS pasa la
+  prueba de integración (solo se ejecuta la parte x86_64; la arm64 se compila
+  pero no se ha ejecutado) y genera el DMG; iOS genera una IPA sin firmar.
+  Falta probar en un Mac y en un iPhone reales. GitHub alterna dos imágenes de
+  `macos-15` (20260824 y 20261207): macOS está verificado en las dos, iOS solo
+  en la de agosto. Flutter avisa de que dejará de soportar compilar en Mac
+  Intel: habrá que volver a `macos-latest` (arm64) cuando GitHub tenga
+  capacidad.
 - **Android**: APKs compilados en local (arm64-v8a, armeabi-v7a, x86_64) con
   el motor Rust; no se ha probado en un dispositivo real con la interfaz nueva.
 - **Firma**: Windows (Authenticode), macOS (Developer ID + notarización), iOS

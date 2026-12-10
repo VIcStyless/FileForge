@@ -1,8 +1,10 @@
 # iOS / iPadOS
 
-**Estado:** proyecto Xcode generado y configurado; **no compilado localmente**
-(requiere macOS + Xcode). GitHub Actions hace `flutter build ios --no-codesign`
-para comprobar que compila; ese `.app` sin firmar **no se puede instalar**.
+**Estado:** **compilado en GitHub Actions** (`macos-15-intel`, Xcode 16.4) con
+`flutter build ios --no-codesign`. Desde v0.2.1 las releases incluyen esa app
+como IPA sin firmar (`Payload/Runner.app`), que **no se puede instalar tal
+cual**: hay que firmarla con una cuenta de Apple. Sin probar en un dispositivo
+ni en el simulador.
 
 ## Compilar
 Requisitos: macOS, Xcode, CocoaPods, Rust con

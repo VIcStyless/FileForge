@@ -4,12 +4,16 @@
 
 Cada etiqueta `v*` publica en **GitHub Releases** lo que GitHub Actions
 compila: AppImage y `.tar.gz` (Linux), instalador `.exe` y ZIP portable
-(Windows, con FFmpeg incluido), DMG (macOS), APK/AAB (Android, firma de
-depuración si no hay clave configurada), `.app` sin firmar (iOS) y la CLI
-`fileforge` para Linux x64, Windows x64 y macOS arm64.
+(Windows, con FFmpeg incluido), DMG universal (macOS 12+), APK/AAB (Android,
+firma de depuración si no hay clave configurada), IPA sin firmar (iOS 15+) y
+la CLI `fileforge` para Linux x64, Windows x64 y macOS universal.
 
-Sin firma de código: Windows SmartScreen y macOS Gatekeeper avisarán la
-primera vez (macOS: clic derecho → Abrir).
+Sin firma de código, Windows SmartScreen y macOS Gatekeeper avisarán la
+primera vez. En macOS 15 o posterior, intenta abrir la app y después ve a
+**Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente** (en macOS
+12–14 basta con clic derecho → Abrir); también sirve
+`xattr -dr com.apple.quarantine /Applications/FileForge.app`. La IPA de iOS
+hay que firmarla con una cuenta de Apple para poder instalarla.
 
 ## Dependencias opcionales
 

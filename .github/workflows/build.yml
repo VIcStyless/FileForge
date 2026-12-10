@@ -210,7 +210,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ github.ref_name }}" -replace '^v',''
-          if ($v -notmatch '^\d') { $v = "0.2.0-dev" }
+          if ($v -notmatch '^\d') { $v = "0.2.1-dev" }
           New-Item -ItemType Directory -Force dist | Out-Null
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$v "/DSourceDir=$PWD\app\build\windows\x64\runner\Release" packaging\windows\fileforge.iss
@@ -253,7 +253,7 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: flutter test integration_test -d macos
       - name: DMG
-        run: packaging/macos/build-dmg.sh "$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
+        run: packaging/macos/build-dmg.sh "$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.1-dev/')"
       - uses: actions/upload-artifact@v4
         with: { name: fileforge-macos, path: dist/* }
 
@@ -281,8 +281,10 @@ jobs:
         run: |
           flutter pub get
           xcodebuild -version; flutter build ios --release --no-codesign || { flutter build ios --release --no-codesign -v > build-verbose.log 2>&1; grep -nE "error:|Undefined symbols|ld: |fatal error|requires a development team|Signing for" build-verbose.log | head -60; echo "---- final de la salida detallada ----"; tail -150 build-verbose.log; exit 1; }
-          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
-          mkdir -p ../dist && cd build/ios/iphoneos && zip -qr "../../../../dist/FileForge-$v-ios-unsigned.zip" Runner.app
+          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.1-dev/')"
+          # Unsigned IPA (Payload/Runner.app): the container signing tools expect.
+          mkdir -p ../dist && cd build/ios/iphoneos && rm -rf Payload && mkdir Payload && cp -R Runner.app Payload/
+          zip -qry "../../../../dist/FileForge-$v-ios-unsigned.ipa" Payload && rm -rf Payload
       - uses: actions/upload-artifact@v4
         with: { name: fileforge-ios-unsigned, path: dist/* }
 
@@ -320,7 +322,7 @@ jobs:
           flutter build appbundle --release
       - run: |
           mkdir -p dist
-          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
+          v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.1-dev/')"
           for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
             abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/'); cp "$f" "dist/FileForge-$v-android-$abi.apk"
           done
@@ -330,14 +332,10 @@ jobs:
 
   release:
     name: GitHub Release
-    # Required: engine, cli, backend, linux, windows, android. macOS/iOS artifacts
-    # are included when their runners produced them (a missing runner never blocks).
+    # Publishes only when every platform built, so a release always carries all of
+    # them. If a job fails for a runner reason, "Re-run failed jobs" re-runs this too.
     needs: [engine, cli, cli-macos, backend, linux, windows, macos, ios, android]
-    if: >-
-      always() && startsWith(github.ref, 'refs/tags/v') &&
-      needs.engine.result == 'success' && needs.cli.result == 'success' &&
-      needs.backend.result == 'success' && needs.linux.result == 'success' &&
-      needs.windows.result == 'success' && needs.android.result == 'success'
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

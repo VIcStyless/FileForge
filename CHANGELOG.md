@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.1 — 2026-12-10
+
+Primera versión con macOS e iOS. La app y el servidor no cambian: es la misma
+funcionalidad que 0.2.0, compilada ahora también para Apple.
+
+* **macOS**: app universal (Apple Silicon + Intel) en un DMG con firma ad-hoc,
+  para macOS 12 o posterior. La prueba de integración de la app real pasa en
+  GitHub Actions.
+* **iOS**: IPA sin firmar, para iOS 15 o posterior. Hay que firmarla con una
+  cuenta de Apple para instalarla.
+* **CLI `fileforge` para macOS**: binario universal.
+* **Compilación para Apple**:
+  * el script del plugin ejecuta Rust siempre a través de `rustup`, porque en
+    la imagen nueva de GitHub `rustup` viene de Homebrew y Xcode encontraba
+    otro `cargo` sin los targets de Apple;
+  * conserva el SDK de macOS para las dependencias en C y solo lo quita al
+    compilar para iOS;
+  * el plugin enlaza `Security` y `CoreFoundation`;
+  * CI compila en `macos-15-intel` con Xcode 16.4.
+* **liblzma se enlaza de forma estática**: en macOS x86_64 se enlazaba la
+  biblioteca dinámica de Homebrew y fallaba el enlazado final.
+* **Releases**: solo se publican si compilan todas las plataformas.
+* El servidor sigue en 0.2.0 (https://fileforge-cloud.fly.dev).
+
 ## 0.2.0 — 2026-12-09
 
 FileForge pasa de conversor a ecosistema completo de archivos.
