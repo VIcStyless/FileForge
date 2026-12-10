@@ -79,6 +79,13 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode (16.x is what the green builds used)
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          for x in /Applications/Xcode_16.4.app $(ls -d /Applications/Xcode_16.*.app 2>/dev/null | sort -V -r); do
+            if [ -d "$x" ]; then sudo xcode-select -s "$x"; break; fi
+          done
+          xcode-select -p && xcodebuild -version
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
       - uses: Swatinem/rust-cache@v2
@@ -218,6 +225,13 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode (16.x is what the green builds used)
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          for x in /Applications/Xcode_16.4.app $(ls -d /Applications/Xcode_16.*.app 2>/dev/null | sort -V -r); do
+            if [ -d "$x" ]; then sudo xcode-select -s "$x"; break; fi
+          done
+          xcode-select -p && xcodebuild -version
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
       - uses: subosito/flutter-action@v2
@@ -248,6 +262,13 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode (16.x is what the green builds used)
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          for x in /Applications/Xcode_16.4.app $(ls -d /Applications/Xcode_16.*.app 2>/dev/null | sort -V -r); do
+            if [ -d "$x" ]; then sudo xcode-select -s "$x"; break; fi
+          done
+          xcode-select -p && xcodebuild -version
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-apple-ios,aarch64-apple-ios-sim' }
       - uses: subosito/flutter-action@v2
