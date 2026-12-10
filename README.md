@@ -55,7 +55,8 @@ código escrito, pendiente de compilar en su plataforma · **PENDIENTE** = no he
 | Sincronización y conflictos entre dos dispositivos | **PROBADO** (`scripts/e2e-cloud.sh`, 23 comprobaciones) |
 | App de escritorio Linux | **COMPILADO y PROBADO** (pruebas de integración 3/3) |
 | Windows | **COMPILADO y PROBADO** en CI (app con prueba de integración, instalador, CLI) |
-| macOS, iOS | **IMPLEMENTADO**: pendientes de un run de CI con *runner* de macOS |
+| macOS | **COMPILADO y PROBADO** en CI (app universal con prueba de integración, DMG, CLI universal) |
+| iOS | **COMPILADO** en CI (app sin firmar, sin probar en dispositivo) |
 | Android | **COMPILADO** en local y en CI (APK + AAB, sin probar en dispositivo) |
 
 Detalle de formatos y qué se probó: [docs/FORMATS.md](docs/FORMATS.md) ·
@@ -68,8 +69,8 @@ Pendiente: [docs/ROADMAP.md](docs/ROADMAP.md)
 | Linux x64 | **COMPILADO y PROBADO**: build release local, app ejecutada y revisada pantalla a pantalla, pruebas de integración 3/3 (motor real por FFI, conversión desde la UI, explorador) | local + CI |
 | Windows 10/11 | **COMPILADO y PROBADO en CI**: app Flutter + motor Rust, prueba de integración real en verde, instalador Inno Setup y ZIP portable con FFmpeg; CLI `fileforge.exe` | CI (`windows-latest`) |
 | Android | **COMPILADO** en local y en CI: APK arm64-v8a, armeabi-v7a y x86_64 + AAB, con el motor Rust compilado con cargo-ndk (sin probar en dispositivo) | local + CI |
-| macOS | **IMPLEMENTADO**: los trabajos de macOS no recibieron *runner* en los primeros runs de CI; sin verificar | CI (`macos-latest`) |
-| iOS | **IMPLEMENTADO**: build sin firmar en CI, sin verificar (mismo motivo) | CI (`macos-latest`) |
+| macOS | **COMPILADO y PROBADO en CI**: app universal (x86_64 + arm64), prueba de integración real en verde, DMG (firma ad-hoc); CLI `fileforge` universal | CI (`macos-15-intel`) |
+| iOS | **COMPILADO en CI**: `Runner.app` sin firmar (instalarla en un iPhone requiere una cuenta de Apple Developer); sin probar en dispositivo | CI (`macos-15-intel`) |
 
 ## Empezar
 
