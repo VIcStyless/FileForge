@@ -231,7 +231,7 @@ jobs:
         run: |
           flutter pub get
           # On failure, rebuild verbosely and show the real compiler/linker errors.
-          flutter build macos --release || { flutter build macos --release -v 2>&1 | grep -E "error:|Undefined symbols|referenced from|ld: |fatal error|warning: .*-sys@" | head -120; exit 1; }
+          xcodebuild -version; flutter build macos --release || { flutter build macos --release -v > build-verbose.log 2>&1; grep -nE "error:|Undefined symbols|ld: |fatal error|requires a development team|Signing for" build-verbose.log | head -60; echo "---- final de la salida detallada ----"; tail -150 build-verbose.log; exit 1; }
       - name: Integration test (real app + engine)
         working-directory: app
         env:
@@ -259,7 +259,7 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: |
           flutter pub get
-          flutter build ios --release --no-codesign || { flutter build ios --release --no-codesign -v 2>&1 | grep -E "error:|Undefined symbols|referenced from|ld: |fatal error|warning: .*-sys@" | head -120; exit 1; }
+          xcodebuild -version; flutter build ios --release --no-codesign || { flutter build ios --release --no-codesign -v > build-verbose.log 2>&1; grep -nE "error:|Undefined symbols|ld: |fatal error|requires a development team|Signing for" build-verbose.log | head -60; echo "---- final de la salida detallada ----"; tail -150 build-verbose.log; exit 1; }
           v="$(echo "${GITHUB_REF_NAME}" | sed -E 's/^v//; s/^[^0-9].*/0.2.0-dev/')"
           mkdir -p ../dist && cd build/ios/iphoneos && zip -qr "../../../../dist/FileForge-$v-ios-unsigned.zip" Runner.app
       - uses: actions/upload-artifact@v4

@@ -5,7 +5,8 @@
 set -e
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 ENGINE_DIR="$(cd -P "$(dirname "$0")/../../engine" && pwd)"
-TARGET_DIR="${DERIVED_FILE_DIR:-$ENGINE_DIR/target}/fileforge-cargo"
+# Shared per platform: release builds and the integration-test build reuse it.
+TARGET_DIR="$ENGINE_DIR/target/apple-${PLATFORM_NAME:-unknown}"
 LIBS=""
 for ARCH in $ARCHS; do
   case "$PLATFORM_NAME:$ARCH" in
